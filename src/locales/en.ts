@@ -119,7 +119,7 @@ export const en = {
   cardsTotal: '{n} cards', search: 'Search', searchNotebook: 'Search your cards', noCards: 'No cards', noCardsBody: 'Corrections you receive become cards here.',
   dueNow: 'Due now', dueOn: 'Next review {date}', delete: 'Delete', deleteCardTitle: 'Delete this card?', deleteCardBody: 'It will disappear from your reviews. This can’t be undone.', cardDeleted: 'Card deleted',
   invitedToSpeak: 'The host invited you to speak', roomRules: 'Be kind and patient. Speak the room’s language. Hosts can mute or remove people.',
-  onStage: 'On stage', host: 'Host', muted: 'Muted', listeningCount: '{n} people listening', leaveQuietly: 'Leave', handRaised: 'Hand raised', raiseHand: 'Raise hand',
+  roleSpeaker: 'Speaker', onStage: 'On stage', host: 'Host', muted: 'Muted', listeningCount: '{n} people listening', leaveQuietly: 'Leave', handRaised: 'Hand raised', raiseHand: 'Raise hand',
   event: 'Event', addToCalendar: 'Calendar',
   // Profile
   yourProfile: 'Your profile', edit: 'Edit', settings: 'Settings', nativeLearningShort: 'Native: {native} · Learning: {learning}',

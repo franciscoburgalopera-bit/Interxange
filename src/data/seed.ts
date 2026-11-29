@@ -5,7 +5,7 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const now = Date.now();
 const ago = (ms: number) => now - ms;
-const ahead = (ms: number) => now + ms;
+const atHour = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.getTime(); };
 
 /** The person using the app. Editable from Profile → Edit and Settings. */
 export const ME: User = {
@@ -139,7 +139,7 @@ export const SEED_CONVERSATIONS: Conversation[] = [
   },
   {
     id: 'c-mateo', userId: 'mateo', unread: 2, status: 'active',
-    scheduledCall: { at: ahead(DAY - 2 * HOUR), minutes: 30, firstLang: 'es' },
+    scheduledCall: { at: atHour(1, 19), minutes: 30, firstLang: 'es' },
     messages: [
       { id: 'n1', from: 'me', kind: 'text', lang: 'es', at: ago(3 * HOUR), text: 'Me gustaría que practicamos mañana por la tarde.' },
       { id: 'n2', from: 'mateo', kind: 'correction', at: ago(2 * HOUR), correction: { original: 'Me gustaría que practicamos mañana por la tarde.', corrected: 'Me gustaría que practicáramos mañana por la tarde.', note: 'After “me gustaría que” we use the past subjunctive: practicáramos.' } },
@@ -255,10 +255,10 @@ export const ROOMS: Room[] = [
 ];
 
 export const EVENTS: EventItem[] = [
-  { id: 'e1', lang: 'es', country: 'ar', title: 'Bake Christmas cookies, Argentine style', description: 'Bake alongside a family in Rosario while they explain each step in Spanish. Bring flour, butter and sugar; the recipe is sent the day before.', photo: '/photos/baking.jpg', at: ahead(13 * DAY + 2 * HOUR), minutes: 90, going: 23, hostId: 'mateo' },
-  { id: 'e2', lang: 'es', country: 'mx', title: 'Las Posadas: songs, piñatas and ponche', description: 'Learn the songs of Las Posadas, why the piñata has seven points, and how to make ponche. Live from Guadalajara.', photo: '/photos/pinata.jpg', at: ahead(17 * DAY + 4 * HOUR), minutes: 60, going: 41, hostId: 'sofia' },
-  { id: 'e3', lang: 'pt', country: 'br', title: 'Bossa nova lyrics, line by line', description: 'Read and sing two classics slowly, with the meaning behind each line.', at: ahead(9 * DAY), minutes: 60, going: 18, hostId: 'ana' },
-  { id: 'e4', lang: 'fr', country: 'ca', title: 'Le temps des sucres in Québec', description: 'Maple season traditions, the vocabulary of the sugar shack, and a short quiz.', at: ahead(20 * DAY), minutes: 45, going: 15, hostId: 'kenji' },
+  { id: 'e1', lang: 'es', country: 'ar', title: 'Bake Christmas cookies, Argentine style', description: 'Bake alongside a family in Rosario while they explain each step in Spanish. Bring flour, butter and sugar; the recipe is sent the day before.', photo: '/photos/baking.jpg', at: atHour(13, 18), minutes: 90, going: 23, hostId: 'mateo' },
+  { id: 'e2', lang: 'es', country: 'mx', title: 'Las Posadas: songs, piñatas and ponche', description: 'Learn the songs of Las Posadas, why the piñata has seven points, and how to make ponche. Live from Guadalajara.', photo: '/photos/pinata.jpg', at: atHour(17, 20), minutes: 60, going: 41, hostId: 'sofia' },
+  { id: 'e3', lang: 'pt', country: 'br', title: 'Bossa nova lyrics, line by line', description: 'Read and sing two classics slowly, with the meaning behind each line.', at: atHour(9, 19), minutes: 60, going: 18, hostId: 'ana' },
+  { id: 'e4', lang: 'fr', country: 'ca', title: 'Le temps des sucres in Québec', description: 'Maple season traditions, the vocabulary of the sugar shack, and a short quiz.', at: atHour(20, 17), minutes: 45, going: 15, hostId: 'kenji' },
 ];
 
 export const SEED_CARDS: Card[] = [
@@ -267,7 +267,7 @@ export const SEED_CARDS: Card[] = [
   { id: 'card-3', lang: 'es', front: 'Estoy aburrido de esperar.', back: 'Estoy harto de esperar.', note: '“Harto de” = fed up with. “Aburrido” = bored.', source: 'correction', due: ago(DAY), interval: 2, ease: 2.4, reps: 2 },
   { id: 'card-4', lang: 'es', front: 'Fui a la tienda para comprar pan ayer.', back: 'Ayer fui a la tienda a comprar pan.', note: 'With verbs of movement, “a” + infinitive sounds more natural.', source: 'correction', due: ago(3 * HOUR), interval: 1, ease: 2.5, reps: 0 },
   { id: 'card-5', lang: 'es', front: 'cool (Mexico)', back: 'chido · qué padre', note: 'From the forum: casual only.', source: 'forum', due: ago(30 * MIN), interval: 1, ease: 2.5, reps: 0 },
-  { id: 'card-6', lang: 'es', front: 'Soy emocionado por el viaje.', back: 'Estoy emocionado por el viaje.', note: 'Feelings and temporary states use “estar”.', source: 'correction', due: ahead(2 * DAY), interval: 4, ease: 2.6, reps: 3 },
+  { id: 'card-6', lang: 'es', front: 'Soy emocionado por el viaje.', back: 'Estoy emocionado por el viaje.', note: 'Feelings and temporary states use “estar”.', source: 'correction', due: now + 2 * DAY, interval: 4, ease: 2.6, reps: 3 },
 ];
 
 export const VISITORS: { userId: string; at: number }[] = [

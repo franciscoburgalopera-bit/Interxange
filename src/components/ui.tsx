@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, useNavigate } from 'react-router-dom';
 import type { User } from '../data/types';
 import { useStore } from '../store';
@@ -68,7 +69,9 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Render at the app frame so the veil also covers the tab bar.
+  const host = document.querySelector('.app');
+  const content = (
     <>
       <div className="veil" onClick={onClose} />
       <section className="sheet" role="dialog" aria-modal="true" aria-label={label ?? title}>
@@ -85,6 +88,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
       </section>
     </>
   );
+  return host ? createPortal(content, host) : content;
 }
 
 export function TopBar({ title, subtitle, actions, back }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string | number }) {

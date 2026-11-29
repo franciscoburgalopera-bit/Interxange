@@ -109,7 +109,7 @@ export const fr: Dict = {
   cardsTotal: '{n} cartes', search: 'Rechercher', searchNotebook: 'Rechercher dans vos cartes', noCards: 'Aucune carte', noCardsBody: 'Les corrections que vous recevez deviennent des cartes ici.',
   dueNow: 'À revoir', dueOn: 'Prochaine révision {date}', delete: 'Supprimer', deleteCardTitle: 'Supprimer cette carte ?', deleteCardBody: 'Elle disparaîtra de vos révisions. Action irréversible.', cardDeleted: 'Carte supprimée',
   invitedToSpeak: 'L’hôte vous invite à parler', roomRules: 'Soyez aimable et patient. Parlez la langue du salon. Les hôtes peuvent couper le micro ou exclure.',
-  onStage: 'Sur scène', host: 'Hôte', muted: 'Micro coupé', listeningCount: '{n} personnes écoutent', leaveQuietly: 'Partir', handRaised: 'Main levée', raiseHand: 'Lever la main',
+  roleSpeaker: 'Intervenant', onStage: 'Sur scène', host: 'Hôte', muted: 'Micro coupé', listeningCount: '{n} personnes écoutent', leaveQuietly: 'Partir', handRaised: 'Main levée', raiseHand: 'Lever la main',
   event: 'Événement', addToCalendar: 'Agenda',
   yourProfile: 'Votre profil', edit: 'Modifier', settings: 'Réglages', nativeLearningShort: 'Natif : {native} · Apprend : {learning}',
   completeProfile: 'Votre profil est complet à {n}/5. Les profils complets reçoivent plus de réponses.', conversationStarters: 'Pour lancer la conversation',

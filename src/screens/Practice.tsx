@@ -261,11 +261,11 @@ export function RoomView() {
             const isActive = u.id === active.id && !(u.id === 'me' && muted);
             return (
               <div key={u.id} className="stack gap-6" style={{ alignItems: 'center', textAlign: 'center' }}>
-                <span style={{ borderRadius: '50%', padding: 3, boxShadow: isActive ? '0 0 0 2px var(--accent)' : '0 0 0 2px transparent', transition: 'box-shadow 200ms ease' }}>
+                <span style={{ display: 'inline-flex', borderRadius: '50%', padding: 3, boxShadow: isActive ? '0 0 0 2px var(--accent)' : '0 0 0 2px transparent', transition: 'box-shadow 200ms ease' }}>
                   <Avatar user={u} size={72} />
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{u.id === 'me' ? t('you') : u.name.split(' ')[0]}</span>
-                <span className="meta" style={{ fontSize: 12 }}>{u.id === room.hostId ? t('host') : u.id === 'me' && muted ? t('muted') : t('speaker')}</span>
+                <span className="meta" style={{ fontSize: 12 }}>{u.id === room.hostId ? t('host') : u.id === 'me' && muted ? t('muted') : t('roleSpeaker')}</span>
               </div>
             );
           })}

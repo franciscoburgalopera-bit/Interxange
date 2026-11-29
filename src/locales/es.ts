@@ -109,7 +109,7 @@ export const es: Dict = {
   cardsTotal: '{n} tarjetas', search: 'Buscar', searchNotebook: 'Buscar en tus tarjetas', noCards: 'No hay tarjetas', noCardsBody: 'Las correcciones que recibas se convierten en tarjetas aquí.',
   dueNow: 'Para hoy', dueOn: 'Próximo repaso {date}', delete: 'Eliminar', deleteCardTitle: '¿Eliminar esta tarjeta?', deleteCardBody: 'Desaparecerá de tus repasos. No se puede deshacer.', cardDeleted: 'Tarjeta eliminada',
   invitedToSpeak: 'El anfitrión te invitó a hablar', roomRules: 'Sé amable y paciente. Habla el idioma de la sala. Los anfitriones pueden silenciar o expulsar.',
-  onStage: 'En el escenario', host: 'Anfitrión', muted: 'Silenciado', listeningCount: '{n} personas escuchando', leaveQuietly: 'Salir', handRaised: 'Mano levantada', raiseHand: 'Levantar la mano',
+  roleSpeaker: 'Habla', onStage: 'En el escenario', host: 'Anfitrión', muted: 'Silenciado', listeningCount: '{n} personas escuchando', leaveQuietly: 'Salir', handRaised: 'Mano levantada', raiseHand: 'Levantar la mano',
   event: 'Evento', addToCalendar: 'Calendario',
   yourProfile: 'Tu perfil', edit: 'Editar', settings: 'Ajustes', nativeLearningShort: 'Nativo: {native} · Aprende: {learning}',
   completeProfile: 'Tu perfil está completo al {n}/5. Los perfiles completos reciben más respuestas.', conversationStarters: 'Para empezar a hablar',

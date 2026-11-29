@@ -118,8 +118,11 @@ export function EditProfile() {
   const [interests, setInterests] = useState<Interest[]>(s.me.interests);
   const [slots, setSlots] = useState<Slot[]>(s.me.availability);
 
-  const hasSlot = (day: number, from: number) => slots.some((x) => x.day === day && x.from === from);
-  const toggleSlot = (day: number, from: number, to: number) => setSlots(hasSlot(day, from) ? slots.filter((x) => !(x.day === day && x.from === from)) : [...slots, { day, from, to }]);
+  // A preset cell is "on" when any saved slot that day overlaps its hours (saved slots may not match presets exactly).
+  const preset = (from: number) => SLOTS.find((x) => x.from === from)!;
+  const overlaps = (x: Slot, day: number, from: number) => x.day === day && x.from < preset(from).to && preset(from).from < x.to;
+  const hasSlot = (day: number, from: number) => slots.some((x) => overlaps(x, day, from));
+  const toggleSlot = (day: number, from: number, to: number) => setSlots(hasSlot(day, from) ? slots.filter((x) => !overlaps(x, day, from)) : [...slots, { day, from, to }]);
   const toggleNative = (l: Lang) => {
     if (native.includes(l)) { if (native.length > 1) setNative(native.filter((x) => x !== l)); return; }
     setNative([...native, l]);
@@ -179,7 +182,7 @@ export function EditProfile() {
               <div key={l} className="row gap-12" style={{ padding: '8px 0', borderBottom: '1px solid var(--line-soft)' }}>
                 <span className="grow" style={{ fontWeight: 500 }}>{langLabel(l, locale)}</span>
                 <label className="sr-only" htmlFor={`lv-${l}`}>{t('yourLevel')}</label>
-                <select id={`lv-${l}`} className="field" style={{ width: 132, height: 40 }} value={cur?.level ?? ''} onChange={(e) => setLevel(l, e.target.value ? (e.target.value as Level) : null)}>
+                <select id={`lv-${l}`} className="field" style={{ width: 156, height: 40 }} value={cur?.level ?? ''} onChange={(e) => setLevel(l, e.target.value ? (e.target.value as Level) : null)}>
                   <option value="">{t('notLearning')}</option>
                   {LEVELS.map((lv) => <option key={lv} value={lv}>{lv}</option>)}
                 </select>
@@ -264,7 +267,7 @@ export function Visitors() {
                   <Avatar user={u} size={48} />
                   <span className="grow">
                     <span style={{ display: 'block', fontWeight: 600 }}>{u.name}</span>
-                    <span className="meta-2">{u.native.map((l) => langName(l, locale)).join(', ')} · {relTime(v.at, locale)}</span>
+                    <span className="meta-2">{u.native.map((l) => langLabel(l, locale)).join(', ')} · {relTime(v.at, locale)}</span>
                   </span>
                 </Link>
                 <button className={`btn btn-sm ${ok ? 'btn-outline accent-text' : 'btn-outline'}`} style={ok ? undefined : { color: 'var(--ink-3)' }} onClick={() => (ok ? navigate(conv ? `/chat/${conv.id}` : `/u/${u.id}`) : setBlockedInfo(u.id))}>
@@ -310,9 +313,9 @@ export function Settings() {
         </div>
 
         <h2 className="label" style={{ margin: '24px 0 8px' }}>{t('accentColor')}</h2>
-        <div className="row gap-12" style={{ flexWrap: 'wrap' }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
           {ACCENTS.map((a) => (
-            <button key={a.hex} className="stack gap-6 press" style={{ alignItems: 'center', width: 52 }} aria-pressed={st.accent === a.hex} aria-label={t(a.key)} onClick={() => s.setSettings({ accent: a.hex })}>
+            <button key={a.hex} className="stack gap-6 press" style={{ alignItems: 'center', width: 50 }} aria-pressed={st.accent === a.hex} aria-label={t(a.key)} onClick={() => s.setSettings({ accent: a.hex })}>
               <span style={{ width: 40, height: 40, borderRadius: '50%', background: a.hex, boxShadow: st.accent === a.hex ? `0 0 0 2px #FFFFFF, 0 0 0 4px ${a.hex}` : 'none', transition: 'box-shadow 150ms ease' }} />
               <span className="meta" style={{ fontSize: 11 }}>{t(a.key)}</span>
             </button>
