@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CHALLENGES, useStore } from '../store';
 import { useLocale, useT } from '../i18n';
-import { Avatar, Empty, Flag, Sheet, TopBar } from '../components/ui';
+import { Avatar, Empty, Flag, Sheet, TopBar, UnderlineInk } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { countryName, langLabel, langName, longDate, speak } from '../lib';
 import type { EventItem, EventKind, Room } from '../data/types';
@@ -65,6 +65,15 @@ export default function Practice() {
     return (mine.length ? mine : s.events).sort((a, b) => a.at - b.at);
   }, [s.events, s.activeLang]);
   const sample = due[0];
+  // Challenges completed since the last visit celebrate once: bar fills, flame hops, points float up.
+  const [celebrate] = useState(() => CHALLENGES.filter((c) => s.challenge[c.id] >= c.target && !s.celebrated.includes(c.id)).map((c) => c.id as string));
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    if (!celebrate.length) return;
+    s.markCelebrated(celebrate);
+    const tm = window.setTimeout(() => setFilled(true), 60);
+    return () => window.clearTimeout(tm);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="screen">
@@ -72,7 +81,7 @@ export default function Practice() {
         <header className="page-header row between">
           <h1 className="h1">{t('tabPractice')}</h1>
           <p className="row gap-6 num" style={{ fontSize: 14, fontWeight: 600 }}>
-            <Icon name="flame" size={18} color="var(--orange)" stroke={1.7} />{t('streakDays', { n: s.streak })}
+            <span className={celebrate.length ? 'flame-hop' : undefined} style={{ display: 'inline-flex' }}><Icon name="flame" size={18} color="var(--orange)" stroke={1.7} /></span>{t('streakDays', { n: s.streak })}
           </p>
         </header>
 
@@ -98,13 +107,17 @@ export default function Practice() {
           {CHALLENGES.map((c) => {
             const done = Math.min(c.target, s.challenge[c.id]);
             const complete = done >= c.target;
+            const party = celebrate.includes(c.id);
+            // A just-completed challenge starts one step short, then fills and turns green.
+            const pct = party && !filled ? ((c.target - 1) / c.target) * 100 : (done / c.target) * 100;
             return (
-              <li key={c.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)' }}>
+              <li key={c.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)', position: 'relative' }}>
+                {party && <span className="points-float num" aria-hidden="true">+{c.points}</span>}
                 <div className="row gap-12" style={{ alignItems: 'baseline' }}>
                   <p className="grow" style={{ fontSize: 16, lineHeight: '22px', fontWeight: 500 }}>{t(`challenge_${c.id}`, { lang: langName(s.activeLang, locale), mine: langName(s.me.native[0], locale) })}</p>
                   <p className="num" style={{ fontSize: 13, fontWeight: 600, color: complete ? 'var(--success)' : 'var(--ink)' }}>{complete ? t('done') : t('xOfY', { x: done, y: c.target })}</p>
                 </div>
-                <div className="bar" style={{ marginTop: 10 }}><span style={{ width: `${(done / c.target) * 100}%`, background: complete ? 'var(--green)' : CHALLENGE_COLORS[c.id] }} /></div>
+                <div className="bar" style={{ marginTop: 10 }}><span className={party ? 'celebrate' : undefined} style={{ width: `${pct}%`, background: complete && (!party || filled) ? 'var(--green)' : CHALLENGE_COLORS[c.id] }} /></div>
                 <p className="meta num" style={{ fontSize: 12, marginTop: 6 }}>{complete ? t('pointsEarned', { n: c.points }) : t('points', { n: c.points })}</p>
               </li>
             );
@@ -117,6 +130,7 @@ export default function Practice() {
         </div>
         <nav className="utabs" style={{ margin: '8px 16px 0' }} aria-label={t('roomLevel')}>
           {BANDS.map((b) => <button key={b} aria-pressed={band === b} onClick={() => setBand(b)}>{t(`band_${b}`)}</button>)}
+          <UnderlineInk />
         </nav>
         <ul className="pad">
           {rooms.length === 0 && <li className="small" style={{ padding: '16px 0' }}>{t('noRoomsBand')}</li>}

@@ -39,6 +39,7 @@ interface Persisted {
   blocked: string[];
   reported: string[];
   challenge: { voiceNote: number; correct: number; call: number };
+  celebrated: string[];
   xp: number;
   streak: number;
   welcomed: boolean;
@@ -71,6 +72,7 @@ function initialState(): Persisted {
     blocked: [],
     reported: [],
     challenge: { voiceNote: 0, correct: 1, call: 1 },
+    celebrated: ['call'],
     xp: 260,
     streak: 12,
     welcomed: false,
@@ -162,6 +164,7 @@ function useStoreValue() {
 
   const actions = {
     setWelcomed: () => update((s) => ({ ...s, welcomed: true })),
+    markCelebrated: (ids: string[]) => update((s) => ({ ...s, celebrated: Array.from(new Set([...s.celebrated, ...ids])) })),
     setSettings: (patch: Partial<Settings>) => update((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
     setFilters: (patch: Partial<Filters>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } })),
     resetFilters: () => update((s) => ({ ...s, filters: initialState().filters })),

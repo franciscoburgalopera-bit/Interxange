@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useNavigate } from 'react-router-dom';
 import type { User } from '../data/types';
@@ -143,13 +143,67 @@ export function Toast() {
   );
 }
 
-export function ExchangeMeter({ a, aLabel, bLabel, height = 4 }: { a: number; aLabel: string; bLabel: string; height?: number }) {
+/** 50/50 bar. With `fill`, the bar grows from an even split to the real value when it first appears. */
+export function ExchangeMeter({ a, aLabel, bLabel, height = 4, fill = false }: { a: number; aLabel: string; bLabel: string; height?: number; fill?: boolean }) {
+  const [shown, setShown] = useState(fill ? 0 : a);
+  useEffect(() => {
+    if (!fill) { setShown(a); return; }
+    const tm = window.setTimeout(() => setShown(a), 60);
+    return () => window.clearTimeout(tm);
+  }, [a, fill]);
   return (
-    <div className="meter" role="img" aria-label={`${aLabel} ${a}%, ${bLabel} ${100 - a}%`} style={{ height }}>
-      <span style={{ width: `${a}%`, background: 'var(--accent)' }} />
+    <div className={`meter${fill ? ' fill' : ''}`} role="img" aria-label={`${aLabel} ${a}%, ${bLabel} ${100 - a}%`} style={{ height }}>
+      <span style={{ width: `${shown}%`, background: 'var(--accent)' }} />
       <span style={{ flex: 1, background: 'var(--orange)' }} />
     </div>
   );
+}
+
+/** Accent line under the pressed button of a `.utabs` nav; slides when the selection changes. */
+export function UnderlineInk() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    const ink = ref.current;
+    const nav = ink?.parentElement;
+    if (!ink || !nav) return;
+    const place = () => {
+      const btn = nav.querySelector<HTMLElement>('button[aria-pressed="true"]');
+      if (!btn) { ink.style.width = '0px'; return; }
+      ink.classList.toggle('instant', !placed.current);
+      ink.style.width = `${btn.offsetWidth}px`;
+      ink.style.transform = `translateX(${btn.offsetLeft}px)`;
+      placed.current = true;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  });
+  return <span ref={ref} className="utabs-ink" aria-hidden="true" />;
+}
+
+/** Moves `.parallax` children slightly slower than the scroll of `ref`, for depth on photos. */
+export function useParallax(ref: React.RefObject<HTMLElement>, strength = 0.08, max = 18) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const box = el.getBoundingClientRect();
+      const mid = box.top + box.height / 2;
+      el.querySelectorAll<HTMLElement>('.parallax').forEach((n) => {
+        const r = n.parentElement!.getBoundingClientRect();
+        if (r.bottom < box.top - 100 || r.top > box.bottom + 100) return;
+        const d = Math.max(-max, Math.min(max, (r.top + r.height / 2 - mid) * -strength));
+        n.style.transform = `translate3d(0, ${d.toFixed(1)}px, 0)`;
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, [ref, strength, max]);
 }
 
 export function CefrBar({ filled, label, color = 'var(--accent)' }: { filled: number; label: string; color?: string }) {

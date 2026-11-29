@@ -26,6 +26,9 @@ export default function Chat() {
   const [correcting, setCorrecting] = useState<Message | null>(null);
   const [explain, setExplain] = useState<Message | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  // Messages already in the chat when it opens stay still; only new ones animate in.
+  const initialIds = useRef<Set<string> | null>(null);
+  if (conv && !initialIds.current) initialIds.current = new Set(conv.messages.map((m) => m.id));
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (conv?.unread) s.markRead(conv.id); }, [conv?.id, conv?.unread]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,7 +85,7 @@ export default function Chat() {
           <span className="meta" style={{ fontSize: 12 }}>{share >= 70 ? t('switchTo', { lang: langName(other, locale) }) : share <= 30 ? t('switchTo', { lang: langName(target, locale) }) : t('exchangeBalanced')}</span>
           <span>{langLabel(other, locale)} <span className="strong">{100 - share}%</span></span>
         </div>
-        <div style={{ marginTop: 6 }}><ExchangeMeter a={share} aLabel={langName(target, locale)} bLabel={langName(other, locale)} /></div>
+        <div style={{ marginTop: 6 }}><ExchangeMeter a={share} aLabel={langName(target, locale)} bLabel={langName(other, locale)} fill /></div>
       </div>
 
       <div className="scroll" style={{ padding: '16px 16px 20px' }}>
@@ -104,6 +107,7 @@ export default function Chat() {
               <Fragment key={m.id}>
                 {showDay && <p className="label" style={{ textAlign: 'center', marginTop: 4 }}>{isToday(m.at) ? t('today') : day}</p>}
                 <MessageView
+                  enter={!initialIds.current?.has(m.id)}
                   m={m}
                   user={user}
                   target={target}
@@ -116,7 +120,7 @@ export default function Chat() {
             );
           })}
           {s.typing[conv.id] && (
-            <div className="msg-in"><span className="bubble bubble-in meta" aria-live="polite">{t('isTyping', { name: user.name.split(' ')[0] })}</span></div>
+            <div className="msg-in msg-enter"><span className="bubble bubble-in" aria-live="polite"><span className="typing-dots" aria-hidden="true"><span /><span /><span /></span><span className="sr-only">{t('isTyping', { name: user.name.split(' ')[0] })}</span></span></div>
           )}
           <div ref={bottom} />
         </div>
@@ -204,8 +208,9 @@ export function CorrectionDiff({ original, corrected }: { original: string; corr
   );
 }
 
-function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void }) {
+function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, enter = false }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void; enter?: boolean }) {
   const t = useT();
+  const anim = enter ? (m.from === 'me' ? ' msg-enter out' : ' msg-enter') : '';
   const locale = useLocale();
   const s = useStore();
   const mine = m.from === 'me';
@@ -215,7 +220,7 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain }: 
     const c = m.correction;
     const inNotebook = s.hasCard(c.original, c.corrected);
     return (
-      <section className="card" style={{ maxWidth: '88%', alignSelf: mine ? 'flex-end' : 'flex-start', padding: '12px 14px 8px' }} aria-label={mine ? t('yourCorrectionFor', { name: first }) : t('correctionFrom', { name: first })}>
+      <section className={`card${anim}`} style={{ maxWidth: '88%', alignSelf: mine ? 'flex-end' : 'flex-start', padding: '12px 14px 8px' }} aria-label={mine ? t('yourCorrectionFor', { name: first }) : t('correctionFrom', { name: first })}>
         <p className="row gap-6" style={{ fontSize: 12, lineHeight: '16px', fontWeight: 500, color: 'var(--ink-2)', marginBottom: 8 }}>
           {!mine && <Icon name="check" size={14} stroke={2} color="var(--success)" />}
           {mine ? t('youCorrectedName', { name: first }) : t('nameCorrectedYou', { name: first })}
@@ -244,7 +249,7 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain }: 
 
   if (m.kind === 'call' && m.call) {
     return (
-      <p className="row gap-6 meta num" style={{ alignSelf: 'center' }}>
+      <p className={`row gap-6 meta num${anim}`} style={{ alignSelf: 'center' }}>
         <Icon name={m.call.video ? 'video' : 'phone'} size={14} />
         {t('callEnded', { n: m.call.minutes })}
       </p>
@@ -254,7 +259,7 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain }: 
   const textLang = m.lang ?? target;
   const translation = m.translation;
   return (
-    <div className={mine ? 'msg-out' : 'msg-in'}>
+    <div className={(mine ? 'msg-out' : 'msg-in') + anim}>
       {m.kind === 'voice' ? (
         <VoiceBubble m={m} mine={mine} />
       ) : (

@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMatches, useStore } from '../store';
 import { useLocale, useT } from '../i18n';
-import { Empty, Flag, Photo, Sheet, Switch } from '../components/ui';
+import { Empty, Flag, Photo, Sheet, Switch, UnderlineInk, useParallax } from '../components/ui';
 import { Icon, VerifiedMark } from '../components/Icon';
 import { LanguageSheet, OpenerSheet } from '../components/sheets';
 import { LANG_COUNTRIES, LEVELS, type User } from '../data/types';
 import { countryName, hourLabel, langName, overlapDays, replyLabel } from '../lib';
 
 type View = 'forYou' | 'online' | 'evenings' | 'new';
+
+// Discover is opened many times a day, so the card wave plays only on the first visit of a session.
+let waveShown = false;
+const WAVE = [{ delay: 0, rise: 18 }, { delay: 70, rise: 12 }, { delay: 120, rise: 8 }];
 
 export default function Discover() {
   const t = useT();
@@ -19,6 +23,10 @@ export default function Discover() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [opener, setOpener] = useState<User | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useParallax(scrollRef);
+  const [wave] = useState(() => !waveShown);
+  useEffect(() => { waveShown = true; }, []);
 
   const list = useMemo(() => {
     let l = [...matches];
@@ -42,7 +50,7 @@ export default function Discover() {
 
   return (
     <div className="screen">
-      <div className="scroll">
+      <div className="scroll" ref={scrollRef}>
         <header className="page-header">
           <div className="row between">
             <h1 className="h1">{t('tabDiscover')}</h1>
@@ -55,6 +63,7 @@ export default function Discover() {
             {views.map((v) => (
               <button key={v.id} aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>
             ))}
+            <UnderlineInk />
           </nav>
           <div className="row between" style={{ padding: '8px 0 12px', flexWrap: 'wrap', columnGap: 12 }}>
             <button className="row gap-6 press" onClick={() => setLangOpen(true)} style={{ minHeight: 44, fontSize: 14, color: 'var(--ink-2)', whiteSpace: 'nowrap' }}>
@@ -77,7 +86,7 @@ export default function Discover() {
           />
         ) : (
           list.map((u, i) => (
-            <div key={u.id}>
+            <div key={u.id} className={wave && i < WAVE.length ? 'stagger' : undefined} style={wave && i < WAVE.length ? ({ animationDelay: `${WAVE[i].delay}ms`, '--rise': `${WAVE[i].rise}px` } as React.CSSProperties) : undefined}>
               {i > 0 && <div className="divider" style={{ margin: '0 16px 24px' }} />}
               <PartnerCard user={u} onMessage={() => {
                 const conv = s.conversations.find((c) => c.userId === u.id);
@@ -111,8 +120,10 @@ function PartnerCard({ user, onMessage }: { user: User; onMessage: () => void })
 
   return (
     <article className="pad" style={{ paddingBottom: 28 }}>
-      <Link to={`/u/${user.id}`} aria-label={t('viewProfileOf', { name: user.name })}>
-        <Photo user={user} height={300} />
+      <Link to={`/u/${user.id}`} aria-label={t('viewProfileOf', { name: user.name })} style={{ display: 'block', height: 300, overflow: 'hidden', borderRadius: 8 }}>
+        <div className="parallax" style={{ margin: '-18px 0' }}>
+          <Photo user={user} height={336} radius={0} />
+        </div>
       </Link>
       <div className="row gap-8" style={{ marginTop: 14 }}>
         <Flag code={user.country} size={20} />

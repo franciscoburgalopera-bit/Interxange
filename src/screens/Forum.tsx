@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { useLocale, useT } from '../i18n';
-import { Avatar, Empty, Flag, TopBar } from '../components/ui';
+import { Avatar, Empty, Flag, TopBar, UnderlineInk } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { LANG_COUNTRIES, LANGS, type Answer, type Lang, type Question } from '../data/types';
 import { countryName, langLabel, langName, relTime, speak } from '../lib';
@@ -45,6 +45,7 @@ export default function Forum() {
             {LANGS.map((l) => (
               <button key={l} aria-pressed={lang === l} onClick={() => { setLang(l); setSpace('all'); }}>{langLabel(l, locale)}</button>
             ))}
+            <UnderlineInk />
           </nav>
         </header>
         <SpaceChips lang={lang} value={space} onChange={setSpace} allLabel={t('allCountries')} />
