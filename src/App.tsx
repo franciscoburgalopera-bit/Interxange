@@ -1,0 +1,62 @@
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useStore } from './store';
+import { TabBar, Toast } from './components/ui';
+import Welcome from './screens/Welcome';
+import Discover from './screens/Discover';
+import PartnerProfile from './screens/PartnerProfile';
+import Messages, { Requests } from './screens/Messages';
+import Chat from './screens/Chat';
+import Call from './screens/Call';
+import Forum, { Ask, QuestionView } from './screens/Forum';
+import Practice, { EventView, Notebook, Review, RoomView } from './screens/Practice';
+import Profile, { EditProfile, Settings, Visitors } from './screens/Profile';
+
+function TabsLayout() {
+  return (
+    <div className="screen">
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <Outlet />
+      </div>
+      <TabBar />
+    </div>
+  );
+}
+
+function Home() {
+  const { welcomed } = useStore();
+  return welcomed ? <Navigate to="/discover" replace /> : <Welcome />;
+}
+
+export default function App() {
+  const location = useLocation();
+  return (
+    <div className="app">
+      <Routes location={location}>
+        <Route path="/" element={<Home />} />
+        <Route path="/welcome" element={<Welcome />} />
+        <Route element={<TabsLayout />}>
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/messages" element={<Messages />} />
+          <Route path="/forum" element={<Forum />} />
+          <Route path="/practice" element={<Practice />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+        <Route path="/u/:id" element={<PartnerProfile />} />
+        <Route path="/messages/requests" element={<Requests />} />
+        <Route path="/chat/:id" element={<Chat />} />
+        <Route path="/call/:id" element={<Call />} />
+        <Route path="/forum/q/:id" element={<QuestionView />} />
+        <Route path="/forum/ask" element={<Ask />} />
+        <Route path="/practice/review" element={<Review />} />
+        <Route path="/practice/notebook" element={<Notebook />} />
+        <Route path="/practice/room/:id" element={<RoomView />} />
+        <Route path="/practice/event/:id" element={<EventView />} />
+        <Route path="/profile/edit" element={<EditProfile />} />
+        <Route path="/profile/visitors" element={<Visitors />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toast />
+    </div>
+  );
+}

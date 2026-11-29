@@ -1,0 +1,351 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
+import type { Card, Conversation, Lang, Level, Message, Question, User } from './data/types';
+
+export interface Filters {
+  countries: string[];
+  onlineOnly: boolean;
+  minLevel: Level | 'any';
+  sharedInterests: boolean;
+}
+
+export interface Settings {
+  uiLang: Lang;
+  accent: string;
+  hideVisits: boolean;
+  showAge: boolean;
+  showLocalTime: boolean;
+  verifiedOnly: boolean;
+  contactVerifiedOnly: boolean;
+  contactLearnersOnly: boolean;
+  ageMin: number;
+  ageMax: number;
+  quietHours: boolean;
+  notifications: boolean;
+}
+
+interface Persisted {
+  v: 1;
+  me: User;
+  activeLang: Lang;
+  settings: Settings;
+  filters: Filters;
+  conversations: Conversation[];
+  questions: Question[];
+  cards: Card[];
+  saved: string[];
+  rsvps: string[];
+  votes: string[];
+  blocked: string[];
+  reported: string[];
+  challenge: { voiceNote: number; correct: number; call: number };
+  xp: number;
+  streak: number;
+  welcomed: boolean;
+}
+
+const KEY = 'interxange-state-v1';
+
+function detectLang(): Lang {
+  const l = (navigator.language || 'en').slice(0, 2);
+  return (['es', 'en', 'pt', 'fr'] as const).includes(l as Lang) ? (l as Lang) : 'en';
+}
+
+function initialState(): Persisted {
+  return {
+    v: 1,
+    me: ME,
+    activeLang: ME.learning[0].lang,
+    settings: {
+      uiLang: detectLang(), accent: '#0B6B55', hideVisits: false, showAge: false, showLocalTime: false,
+      verifiedOnly: false, contactVerifiedOnly: false, contactLearnersOnly: true, ageMin: 18, ageMax: 99,
+      quietHours: true, notifications: true,
+    },
+    filters: { countries: [], onlineOnly: false, minLevel: 'any', sharedInterests: false },
+    conversations: SEED_CONVERSATIONS,
+    questions: SEED_QUESTIONS,
+    cards: SEED_CARDS,
+    saved: [],
+    rsvps: [],
+    votes: [],
+    blocked: [],
+    reported: [],
+    challenge: { voiceNote: 0, correct: 1, call: 1 },
+    xp: 260,
+    streak: 12,
+    welcomed: false,
+  };
+}
+
+function load(): Persisted {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return initialState();
+    const parsed = JSON.parse(raw) as Persisted;
+    return parsed.v === 1 ? { ...initialState(), ...parsed } : initialState();
+  } catch {
+    return initialState();
+  }
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export const CHALLENGES = [
+  { id: 'voiceNote' as const, target: 1, points: 40 },
+  { id: 'correct' as const, target: 3, points: 60 },
+  { id: 'call' as const, target: 1, points: 80 },
+];
+
+function useStoreValue() {
+  const [state, setState] = useState<Persisted>(load);
+  const [typing, setTyping] = useState<Record<string, boolean>>({});
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const audio = useRef<Record<string, string>>({}); // message id → blob url, kept in memory only
+
+  useEffect(() => {
+    // Recorded audio lives only in memory, so strip blob URLs before saving.
+    const clean: Persisted = {
+      ...state,
+      conversations: state.conversations.map((c) => ({
+        ...c,
+        messages: c.messages.map((m) => (m.voice?.url ? { ...m, voice: { ...m.voice, url: undefined } } : m)),
+      })),
+    };
+    localStorage.setItem(KEY, JSON.stringify(clean));
+  }, [state]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent', state.settings.accent);
+    document.documentElement.style.setProperty('--accent-ink', shade(state.settings.accent, -0.22));
+    document.documentElement.style.setProperty('--accent-tint', mix(state.settings.accent, 0.9));
+    document.documentElement.style.setProperty('--accent-line', mix(state.settings.accent, 0.78));
+    document.documentElement.lang = state.settings.uiLang;
+  }, [state.settings.accent, state.settings.uiLang]);
+
+  const update = useCallback((fn: (s: Persisted) => Persisted) => setState((s) => fn(s)), []);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const user = useCallback((id: string): User => (id === 'me' ? state.me : USERS.find((u) => u.id === id) ?? USERS[0]), [state.me]);
+
+  const bumpChallenge = (s: Persisted, id: keyof Persisted['challenge']): Persisted => {
+    const def = CHALLENGES.find((c) => c.id === id)!;
+    const before = s.challenge[id];
+    const after = before + 1;
+    const xp = before < def.target && after >= def.target ? s.xp + def.points : s.xp;
+    return { ...s, challenge: { ...s.challenge, [id]: after }, xp };
+  };
+
+  const pushMessage = (convId: string, msg: Message) =>
+    update((s) => ({
+      ...s,
+      conversations: s.conversations.map((c) => (c.id === convId ? { ...c, messages: [...c.messages, msg] } : c)),
+    }));
+
+  const simulateReply = (convId: string, userId: string) => {
+    const options = AUTO_REPLIES[userId] ?? AUTO_REPLIES.default;
+    const pick = options[Math.floor(Math.random() * options.length)];
+    window.setTimeout(() => setTyping((t) => ({ ...t, [convId]: true })), 1200);
+    window.setTimeout(() => {
+      setTyping((t) => ({ ...t, [convId]: false }));
+      pushMessage(convId, { id: uid(), from: userId, kind: 'text', text: pick.text, lang: pick.lang, translation: pick.translation, at: Date.now() });
+    }, 3600);
+  };
+
+  const actions = {
+    setWelcomed: () => update((s) => ({ ...s, welcomed: true })),
+    setSettings: (patch: Partial<Settings>) => update((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
+    setFilters: (patch: Partial<Filters>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } })),
+    resetFilters: () => update((s) => ({ ...s, filters: initialState().filters })),
+    setActiveLang: (lang: Lang) => update((s) => ({ ...s, activeLang: lang })),
+    updateMe: (patch: Partial<User>) => update((s) => ({ ...s, me: { ...s.me, ...patch } })),
+    toggleSaved: (id: string) =>
+      update((s) => ({ ...s, saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] })),
+    markRead: (convId: string) =>
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, unread: 0 } : c)) })),
+    startConversation: (userId: string, text: string, lang: Lang): string => {
+      const existing = state.conversations.find((c) => c.userId === userId);
+      const id = existing?.id ?? `c-${userId}`;
+      const msg: Message = { id: uid(), from: 'me', kind: 'text', text, lang, at: Date.now() };
+      update((s) => {
+        const has = s.conversations.some((c) => c.id === id);
+        const conversations = has
+          ? s.conversations.map((c) => (c.id === id ? { ...c, status: 'active' as const, messages: [...c.messages, msg] } : c))
+          : [{ id, userId, unread: 0, status: 'active' as const, messages: [msg] }, ...s.conversations];
+        return { ...s, conversations };
+      });
+      simulateReply(id, userId);
+      return id;
+    },
+    sendText: (convId: string, text: string, lang: Lang) => {
+      const conv = state.conversations.find((c) => c.id === convId);
+      pushMessage(convId, { id: uid(), from: 'me', kind: 'text', text, lang, at: Date.now() });
+      if (conv) simulateReply(convId, conv.userId);
+    },
+    sendVoice: (convId: string, seconds: number, url?: string) => {
+      const id = uid();
+      if (url) audio.current[id] = url;
+      update((s) => {
+        const next = {
+          ...s,
+          conversations: s.conversations.map((c) =>
+            c.id === convId
+              ? { ...c, messages: [...c.messages, { id, from: 'me', kind: 'voice' as const, voice: { seconds, transcript: '' }, at: Date.now() }] }
+              : c,
+          ),
+        };
+        return seconds >= 60 ? bumpChallenge(next, 'voiceNote') : next;
+      });
+    },
+    audioFor: (msgId: string) => audio.current[msgId],
+    addCorrection: (convId: string, original: string, corrected: string, note: string) => {
+      update((s) => {
+        const next = {
+          ...s,
+          conversations: s.conversations.map((c) =>
+            c.id === convId
+              ? { ...c, messages: [...c.messages, { id: uid(), from: 'me', kind: 'correction' as const, correction: { original, corrected, note }, at: Date.now() }] }
+              : c,
+          ),
+          me: { ...s.me, stats: { ...s.me.stats, corrections: s.me.stats.corrections + 1 } },
+        };
+        return bumpChallenge(next, 'correct');
+      });
+    },
+    logCall: (convId: string, minutes: number, video: boolean) =>
+      update((s) => {
+        const next = {
+          ...s,
+          conversations: s.conversations.map((c) =>
+            c.id === convId ? { ...c, messages: [...c.messages, { id: uid(), from: 'me', kind: 'call' as const, call: { minutes, video }, at: Date.now() }] } : c,
+          ),
+        };
+        return minutes >= 15 ? bumpChallenge(next, 'call') : next;
+      }),
+    scheduleCall: (convId: string, at: number, firstLang: Lang) =>
+      update((s) => ({
+        ...s,
+        conversations: s.conversations.map((c) => (c.id === convId ? { ...c, scheduledCall: { at, minutes: 30, firstLang } } : c)),
+      })),
+    cancelCall: (convId: string) =>
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, scheduledCall: undefined } : c)) })),
+    acceptRequest: (convId: string) =>
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, status: 'active' as const } : c)) })),
+    declineRequest: (convId: string) => update((s) => ({ ...s, conversations: s.conversations.filter((c) => c.id !== convId) })),
+    saveCard: (card: Omit<Card, 'id' | 'due' | 'interval' | 'ease' | 'reps'>): boolean => {
+      if (state.cards.some((c) => c.front === card.front && c.back === card.back)) return false;
+      update((s) => ({ ...s, cards: [...s.cards, { ...card, id: uid(), due: Date.now(), interval: 0, ease: 2.5, reps: 0 }] }));
+      return true;
+    },
+    hasCard: (front: string, back: string) => state.cards.some((c) => c.front === front && c.back === back),
+    reviewCard: (id: string, grade: 0 | 1 | 2 | 3) =>
+      update((s) => ({
+        ...s,
+        xp: s.xp + 2,
+        cards: s.cards.map((c) => {
+          if (c.id !== id) return c;
+          // Simplified SM-2: Again resets, Hard/Good/Easy grow the interval.
+          const ease = Math.max(1.3, c.ease + [-0.2, -0.15, 0, 0.15][grade]);
+          const interval = grade === 0 ? 0 : c.reps === 0 ? [0, 1, 1, 3][grade] : Math.round(c.interval * [0, 1.2, ease, ease * 1.3][grade]) || 1;
+          const due = grade === 0 ? Date.now() + 10 * TIME.MIN : Date.now() + interval * TIME.DAY;
+          return { ...c, ease, interval, due, reps: grade === 0 ? 0 : c.reps + 1 };
+        }),
+      })),
+    deleteCard: (id: string) => update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) })),
+    vote: (answerId: string) =>
+      update((s) => {
+        const voted = s.votes.includes(answerId);
+        return {
+          ...s,
+          votes: voted ? s.votes.filter((v) => v !== answerId) : [...s.votes, answerId],
+          questions: s.questions.map((q) => ({
+            ...q,
+            answers: q.answers.map((a) => (a.id === answerId ? { ...a, votes: a.votes + (voted ? -1 : 1) } : a)),
+          })),
+        };
+      }),
+    askQuestion: (q: Omit<Question, 'id' | 'at' | 'answers' | 'authorId'>): string => {
+      const id = uid();
+      update((s) => ({ ...s, questions: [{ ...q, id, at: Date.now(), authorId: 'me', answers: [] }, ...s.questions] }));
+      return id;
+    },
+    answerQuestion: (questionId: string, body: string, word?: string, example?: string) =>
+      update((s) => ({
+        ...s,
+        me: { ...s.me, stats: { ...s.me.stats, answers: s.me.stats.answers + 1 } },
+        questions: s.questions.map((q) =>
+          q.id === questionId ? { ...q, answers: [...q.answers, { id: uid(), authorId: 'me', body, word, example, votes: 0, at: Date.now() }] } : q,
+        ),
+      })),
+    toggleRsvp: (eventId: string) =>
+      update((s) => ({ ...s, rsvps: s.rsvps.includes(eventId) ? s.rsvps.filter((x) => x !== eventId) : [...s.rsvps, eventId] })),
+    block: (userId: string) =>
+      update((s) => ({
+        ...s,
+        blocked: s.blocked.includes(userId) ? s.blocked : [...s.blocked, userId],
+        conversations: s.conversations.filter((c) => c.userId !== userId),
+      })),
+    unblock: (userId: string) => update((s) => ({ ...s, blocked: s.blocked.filter((b) => b !== userId) })),
+    report: (userId: string) => update((s) => ({ ...s, reported: [...s.reported, userId] })),
+    resetDemo: () => {
+      localStorage.removeItem(KEY);
+      setState(initialState());
+    },
+  };
+
+  return { ...state, typing, toast, showToast, user, users: USERS, rooms: ROOMS, events: EVENTS, visitors: VISITORS, ...actions };
+}
+
+function hexToRgb(hex: string) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function toHex(rgb: number[]) {
+  return '#' + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+}
+function shade(hex: string, amount: number) {
+  return toHex(hexToRgb(hex).map((v) => v * (1 + amount)));
+}
+function mix(hex: string, whiteRatio: number) {
+  return toHex(hexToRgb(hex).map((v) => v + (255 - v) * whiteRatio));
+}
+
+type Store = ReturnType<typeof useStoreValue>;
+const StoreContext = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const value = useStoreValue();
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore outside provider');
+  return ctx;
+}
+
+/** Partners who are native in the language I'm practicing and learn one of my native languages. */
+export function useMatches() {
+  const s = useStore();
+  return useMemo(() => {
+    const levelIdx = (l: Level) => ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(l);
+    return s.users
+      .filter((u) => !s.blocked.includes(u.id))
+      .filter((u) => u.native.includes(s.activeLang))
+      .filter((u) => u.learning.some((l) => s.me.native.includes(l.lang)))
+      .filter((u) => (s.settings.verifiedOnly ? u.verified : true))
+      .filter((u) => (s.filters.onlineOnly ? u.online : true))
+      .filter((u) => (s.filters.countries.length ? s.filters.countries.includes(u.country) : true))
+      .filter((u) => (s.filters.sharedInterests ? u.interests.some((i) => s.me.interests.includes(i)) : true))
+      .filter((u) => {
+        if (s.filters.minLevel === 'any') return true;
+        const l = u.learning.find((x) => s.me.native.includes(x.lang));
+        return l ? levelIdx(l.level) >= levelIdx(s.filters.minLevel) : false;
+      });
+  }, [s.users, s.blocked, s.activeLang, s.me, s.settings.verifiedOnly, s.filters]);
+}
