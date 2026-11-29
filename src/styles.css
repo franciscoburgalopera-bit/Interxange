@@ -230,6 +230,13 @@ ins.fix { text-decoration: none; color: var(--success); font-weight: 600; }
 .utabs-ink { position: absolute; left: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; transition: transform 280ms var(--ease-out), width 280ms var(--ease-out); }
 .utabs-ink.instant { transition: none; }
 
+/* Voice rooms: whoever is talking gets a breathing green ring. */
+.speaking-ring { animation: speakPulse 1.2s ease-in-out infinite; }
+@keyframes speakPulse { 0%, 100% { box-shadow: 0 0 0 2px var(--green); } 50% { box-shadow: 0 0 0 2px var(--green), 0 0 0 7px rgba(52, 199, 89, 0.28); } }
+
+/* Section titles: iOS-style colored icon tile. */
+.section-icon { width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: #FFFFFF; flex: none; }
+
 /* ---------- Welcome photo marquee ---------- */
 .marquee { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: hidden; flex: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
@@ -247,7 +254,8 @@ ins.fix { text-decoration: none; color: var(--success); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-delay: 0ms !important; }
   del.strike { background-size: 100% 1.5px; }
-  .marquee-col, .typing-dots span, .flame-hop, .tabbar a.active svg { animation: none !important; }
+  .marquee-col, .typing-dots span, .flame-hop, .tabbar a.active svg, .speaking-ring { animation: none !important; }
+  .speaking-ring { box-shadow: 0 0 0 2px var(--green) !important; }
   .stagger, .msg-enter { transform: none !important; }
   .points-float { display: none; }
 }

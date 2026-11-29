@@ -181,8 +181,8 @@ function AnswerCard({ a, q, best }: { a: Answer; q: Question; best: boolean }) {
           {t('bestNativeAnswer')}
         </p>
       )}
-      <div className="row gap-8">
-        <Flag code={author.country} size={20} />
+      <div className="row gap-10">
+        <Avatar user={author} size={36} />
         <p className="meta-2"><Link to={author.id === 'me' ? '/profile' : `/u/${author.id}`} className="strong" style={{ color: 'var(--ink)' }}>{author.id === 'me' ? t('you') : author.name}</Link> · {native ? t('native') : t('learner')} · {countryName(author.country, locale)}</p>
       </div>
       {a.word && <p style={{ marginTop: 10, fontSize: 20, lineHeight: '26px', fontWeight: 600, letterSpacing: '-0.01em' }}>{a.word}</p>}

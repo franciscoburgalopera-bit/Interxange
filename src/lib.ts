@@ -147,3 +147,13 @@ export function maskContacts(text: string) {
   });
   return { masked, hit };
 }
+
+/** Light tap on phones that support it (Android). iPhones ignore it from the web. */
+export function haptic(ms = 10) {
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    navigator.vibrate?.(ms);
+  } catch {
+    /* not supported */
+  }
+}

@@ -5,7 +5,7 @@ export const en = {
   // Welcome
   welcomeTitle: 'Teach yours.\nLearn theirs.',
   welcomeBody: 'Practice with native speakers who are learning your language. Chat, correct each other and call. Free, with no ads.',
-  continuePhone: 'Continue with phone number', haveAccount: 'I already have an account',
+  continueApple: 'Continue with Apple', continueGoogle: 'Continue with Google', signInDemo: 'Demo sign-in. {provider} sign-in connects once Supabase is set up.', continuePhone: 'Continue with phone number', haveAccount: 'I already have an account',
   welcomeFootnote: 'For language exchange only, not dating. Every account is verified with a phone number.',
   appLanguage: 'App language',
   teaches_es: 'Teaches Spanish', teaches_en: 'Teaches English', teaches_pt: 'Teaches Portuguese', teaches_fr: 'Teaches French',
@@ -51,7 +51,7 @@ export const en = {
   newMessage: 'New message', searchMessages: 'Search messages', searchPlaceholder: 'Search people and words', upcomingCall: 'Upcoming call',
   voiceCallWith: 'Voice call with {name}', firstLangFirst: '{lang} first', details: 'Details', messageRequests: 'Message requests',
   requestsHint: '{n} people who meet your contact filters', noResults: 'Nothing found', noChatsTitle: 'No chats yet',
-  noChatsBody: 'Find a partner in Discover and send a question.', findPartners: 'Find partners', typing: 'typing…', otherLanguages: 'other languages',
+  noChatsBody: 'Find a partner in Discover and send a question.', findPartners: 'Find partners', seen: 'Seen', sent: 'Sent', typing: 'typing…', otherLanguages: 'other languages',
   balanceOk: '{lang} {n}%', balanceTooMuch: '{lang} {n}% · try more of your language', balanceTooLittle: '{lang} {n}% · try more {lang}',
   meterExplainer: 'The bar under each chat shows how much you used the language you’re learning. Aim for half and half.',
   newMessageHint: 'Continue a chat, or find someone new in Discover.', findNewPartners: 'Find new partners',

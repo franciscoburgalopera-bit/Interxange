@@ -6,7 +6,7 @@ import { Avatar, ExchangeMeter, Sheet } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { ReportSheet } from '../components/sheets';
 import { clock, dayLabel, diffWords, guessLang, langLabel, langName, maskContacts, speak } from '../lib';
-import { balance } from './Messages';
+import { balance, isSeen, Receipt } from './Messages';
 import type { Lang, Message, User } from '../data/types';
 
 export default function Chat() {
@@ -46,6 +46,8 @@ export default function Chat() {
   const target: Lang = user.native.includes(s.activeLang) ? s.activeLang : user.native[0];
   const share = balance(conv, target);
   const isNew = conv.messages.length < 12;
+  // "Seen" label goes under my latest message only, like iMessage.
+  const lastMine = [...conv.messages].reverse().find((m) => m.from === 'me' && (m.kind === 'text' || m.kind === 'voice'));
   const other = s.me.native[0];
 
   const send = () => {
@@ -115,6 +117,8 @@ export default function Chat() {
                   onToggle={() => setOpen(open === m.id ? null : m.id)}
                   onCorrect={() => { setOpen(null); setCorrecting(m); }}
                   onExplain={() => setExplain(m)}
+                  seen={isSeen(conv, m, !!s.typing[conv.id])}
+                  seenLabel={m.id === lastMine?.id}
                 />
               </Fragment>
             );
@@ -208,7 +212,7 @@ export function CorrectionDiff({ original, corrected }: { original: string; corr
   );
 }
 
-function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, enter = false }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void; enter?: boolean }) {
+function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, enter = false, seen = false, seenLabel = false }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void; enter?: boolean; seen?: boolean; seenLabel?: boolean }) {
   const t = useT();
   const anim = enter ? (m.from === 'me' ? ' msg-enter out' : ' msg-enter') : '';
   const locale = useLocale();
@@ -261,7 +265,7 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, en
   return (
     <div className={(mine ? 'msg-out' : 'msg-in') + anim}>
       {m.kind === 'voice' ? (
-        <VoiceBubble m={m} mine={mine} />
+        <VoiceBubble m={m} mine={mine} footer={mine ? <span className="row gap-4 meta num" style={{ fontSize: 12 }}>{clock(m.at, locale)}<Receipt seen={seen} label={seen ? t('seen') : t('sent')} />{seenLabel && <span style={{ color: seen ? 'var(--accent)' : undefined, fontWeight: 500 }}>{seen ? t('seen') : t('sent')}</span>}</span> : null} />
       ) : (
         <button className={`bubble ${mine ? 'bubble-out' : 'bubble-in'}`} aria-expanded={open} onClick={onToggle} style={{ textAlign: 'left' }}>
           {m.text}
@@ -296,12 +300,18 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, en
       {m.kind === 'voice' && !mine && (
         <button className="btn-tool" onClick={onToggle} style={{ paddingLeft: 2 }}>{open ? t('hideTranslation') : t('translate')}</button>
       )}
-      {m.kind === 'text' && <span className="meta num" style={{ fontSize: 12, padding: '0 2px' }}>{clock(m.at, locale)}</span>}
+      {m.kind === 'text' && (
+        <span className="row gap-4 meta num" style={{ fontSize: 12, padding: '0 2px' }}>
+          {clock(m.at, locale)}
+          {mine && <Receipt seen={seen} label={seen ? t('seen') : t('sent')} />}
+          {mine && seenLabel && <span style={{ color: seen ? 'var(--accent)' : undefined, fontWeight: 500 }}>{seen ? t('seen') : t('sent')}</span>}
+        </span>
+      )}
     </div>
   );
 }
 
-function VoiceBubble({ m, mine }: { m: Message; mine: boolean }) {
+function VoiceBubble({ m, mine, footer }: { m: Message; mine: boolean; footer?: React.ReactNode }) {
   const t = useT();
   const s = useStore();
   const [progress, setProgress] = useState(0);
@@ -354,6 +364,7 @@ function VoiceBubble({ m, mine }: { m: Message; mine: boolean }) {
       <div className="row" style={{ gap: 2 }}>
         {m.voice?.transcript ? <button className="btn-tool" aria-pressed={showTranscript} onClick={() => setShowTranscript(!showTranscript)}>{t('transcript')}</button> : null}
         <button className="btn-tool num" onClick={() => setSpeed(speed === 1 ? 0.75 : speed === 0.75 ? 1.25 : 1)} aria-label={t('playbackSpeed')}>{speed}×</button>
+        {footer}
       </div>
       {showTranscript && m.voice?.transcript && <p className="small tools-in" style={{ padding: '8px 12px', border: '1px solid var(--line)', borderRadius: 8 }}>{m.voice.transcript}</p>}
     </>

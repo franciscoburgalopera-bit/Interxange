@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CHALLENGES, useStore } from '../store';
 import { useLocale, useT } from '../i18n';
-import { Avatar, Empty, Flag, Sheet, TopBar, UnderlineInk } from '../components/ui';
+import { Avatar, Empty, Flag, SectionIcon, Sheet, TopBar, UnderlineInk } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { countryName, langLabel, langName, longDate, speak } from '../lib';
 import type { EventItem, EventKind, Room } from '../data/types';
@@ -86,7 +86,7 @@ export default function Practice() {
         </header>
 
         <section className="card" style={{ margin: '18px 16px 0', padding: 16, background: 'var(--indigo-tint)', borderColor: 'var(--indigo-line)' }} aria-label={t('notebook')}>
-          <p className="label" style={{ color: 'var(--indigo-text)', fontSize: 13, fontWeight: 600 }}>{t('notebook')}</p>
+          <p className="row gap-8" style={{ color: 'var(--indigo-text)', fontSize: 13, fontWeight: 600 }}><SectionIcon icon="bookmark" color="var(--indigo)" />{t('notebook')}</p>
           <p className="num" style={{ marginTop: 2, fontSize: 24, lineHeight: '30px', fontWeight: 600, letterSpacing: '-0.015em' }}>
             {due.length ? t('cardsDue', { n: due.length }) : t('allCaughtUp')}
           </p>
@@ -101,8 +101,8 @@ export default function Practice() {
           </div>
         </section>
 
-        <h2 className="section-title pad" style={{ marginTop: 28 }}>{t('weeklyChallenges')}</h2>
-        <p className="meta num pad" style={{ marginBottom: 6 }}>{t('levelProgress', { level, xp: s.xp % 100 })}</p>
+        <h2 className="section-title pad row gap-10" style={{ marginTop: 28 }}><SectionIcon icon="flame" color="var(--orange)" />{t('weeklyChallenges')}</h2>
+        <p className="meta num pad" style={{ marginBottom: 6, marginTop: 4 }}>{t('levelProgress', { level, xp: s.xp % 100 })}</p>
         <ul className="pad">
           {CHALLENGES.map((c) => {
             const done = Math.min(c.target, s.challenge[c.id]);
@@ -125,7 +125,7 @@ export default function Practice() {
         </ul>
 
         <div className="row between pad" style={{ marginTop: 28, alignItems: 'baseline' }}>
-          <h2 className="section-title">{t('voiceRooms')}</h2>
+          <h2 className="section-title row gap-10" style={{ alignSelf: 'center' }}><SectionIcon icon="mic" color="var(--green)" />{t('voiceRooms')}</h2>
           <p className="meta num">{t('liveIn', { n: s.rooms.filter((r) => r.lang === s.activeLang).length, lang: langName(s.activeLang, locale) })}</p>
         </div>
         <nav className="utabs" style={{ margin: '8px 16px 0' }} aria-label={t('roomLevel')}>
@@ -138,7 +138,12 @@ export default function Practice() {
             <li key={r.id} className="row gap-12" style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)' }}>
               <div className="grow">
                 <p style={{ fontSize: 16, lineHeight: '22px', fontWeight: 500 }}>{r.title}</p>
-                <p className="row gap-6 meta-2 num" style={{ marginTop: 3 }}>
+                <p className="row gap-6 meta-2 num" style={{ marginTop: 6 }}>
+                  <span className="row" aria-hidden="true" style={{ marginRight: 2 }}>
+                    {r.speakers.slice(0, 3).map((sid, i) => (
+                      <span key={sid} style={{ marginLeft: i ? -8 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px #FFFFFF', display: 'inline-flex' }}><Avatar user={s.user(sid)} size={24} flag={false} /></span>
+                    ))}
+                  </span>
                   <span role="img" aria-label={t('live')} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--live)' }} />
                   {r.levels} · {t('speakingListening', { a: r.speakers.length, b: r.listeners })}
                 </p>
@@ -149,7 +154,7 @@ export default function Practice() {
         </ul>
         <p className="meta pad" style={{ marginTop: 10 }}>{t(`bandNote_${band}`)}</p>
 
-        <h2 className="section-title pad" style={{ margin: '28px 0 12px' }}>{t('culturalEvents')}</h2>
+        <h2 className="section-title pad row gap-10" style={{ margin: '28px 0 12px' }}><SectionIcon icon="calendar" color="var(--pink)" />{t('culturalEvents')}</h2>
         <div className="hscroll" style={{ gap: 12, padding: '0 16px 28px' }}>
           {events.map((e) => {
             const going = s.rsvps.includes(e.id);
@@ -330,7 +335,7 @@ export function RoomView({ fromEvent = false }: { fromEvent?: boolean }) {
             const isActive = u.id === active.id && !(u.id === 'me' && muted);
             return (
               <div key={u.id} className="stack gap-6" style={{ alignItems: 'center', textAlign: 'center' }}>
-                <span style={{ display: 'inline-flex', borderRadius: '50%', padding: 3, boxShadow: isActive ? '0 0 0 2px var(--accent)' : '0 0 0 2px transparent', transition: 'box-shadow 200ms ease' }}>
+                <span className={isActive ? 'speaking-ring' : undefined} style={{ display: 'inline-flex', borderRadius: '50%', padding: 3, boxShadow: '0 0 0 2px transparent', transition: 'box-shadow 200ms ease' }}>
                   <Avatar user={u} size={72} />
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{u.id === 'me' ? t('you') : u.name.split(' ')[0]}</span>

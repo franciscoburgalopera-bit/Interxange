@@ -23,11 +23,16 @@ const NATIVE_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 
 export default function Welcome() {
   const t = useT();
   const navigate = useNavigate();
-  const { setWelcomed, settings, setSettings } = useStore();
+  const { setWelcomed, settings, setSettings, showToast } = useStore();
 
   const start = () => {
     setWelcomed();
     navigate('/discover', { replace: true });
+  };
+  // Demo: real Apple/Google sign-in arrives with Supabase Auth; until then it enters with the sample account.
+  const social = (provider: string) => {
+    showToast(t('signInDemo', { provider }));
+    start();
   };
 
   const tile = (x: Tile, key: string) => (
@@ -67,17 +72,33 @@ export default function Welcome() {
         </label>
       </div>
 
-      <div className="marquee" aria-hidden="true" style={{ height: 'min(352px, 38dvh)', marginTop: 20 }}>
+      <div className="marquee" aria-hidden="true" style={{ height: 'min(320px, 27dvh)', marginTop: 18 }}>
         {column(COLUMN_A, 'up')}
         {column(COLUMN_B, 'down')}
       </div>
 
-      <h1 style={{ marginTop: 24, fontSize: 38, lineHeight: '42px', fontWeight: 600, letterSpacing: '-0.03em', whiteSpace: 'pre-line' }}>{t('welcomeTitle')}</h1>
+      <h1 style={{ marginTop: 20, fontSize: 36, lineHeight: '40px', fontWeight: 600, letterSpacing: '-0.03em', whiteSpace: 'pre-line' }}>{t('welcomeTitle')}</h1>
       <p style={{ marginTop: 12, fontSize: 17, lineHeight: '26px', color: 'var(--ink-2)' }}>{t('welcomeBody')}</p>
 
-      <div className="stack gap-8" style={{ marginTop: 'auto', paddingTop: 20 }}>
-        <button className="btn btn-primary btn-block" style={{ height: 52, fontSize: 17 }} onClick={start}>{t('continuePhone')}</button>
-        <button className="btn btn-block" style={{ height: 44, fontSize: 15 }} onClick={start}>{t('haveAccount')}</button>
+      <div className="stack gap-8" style={{ marginTop: 'auto', paddingTop: 18 }}>
+        {/* Sign in with Apple and Google follow each provider's button guidelines (black Apple button, white Google button with the G). */}
+        <button className="btn btn-block" style={{ height: 48, fontSize: 16, background: '#000000', color: '#FFFFFF' }} onClick={() => social('Apple')}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ marginTop: -2 }}>
+            <path fill="#FFFFFF" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4 18.38 2.96 15.57 2.96 12.92c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z" />
+          </svg>
+          {t('continueApple')}
+        </button>
+        <button className="btn btn-outline btn-block" style={{ height: 48, fontSize: 16 }} onClick={() => social('Google')}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
+          </svg>
+          {t('continueGoogle')}
+        </button>
+        <button className="btn btn-primary btn-block" style={{ height: 48, fontSize: 16 }} onClick={start}>{t('continuePhone')}</button>
+        <button className="btn btn-block" style={{ height: 40, fontSize: 15 }} onClick={start}>{t('haveAccount')}</button>
         <p className="meta" style={{ textAlign: 'center', fontSize: 12, lineHeight: '17px' }}>{t('welcomeFootnote')}</p>
       </div>
     </div>

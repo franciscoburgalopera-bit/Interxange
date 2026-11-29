@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
 import type { Card, Conversation, Lang, Level, Message, Question, User } from './data/types';
+import { haptic } from './lib';
 
 export interface Filters {
   countries: string[];
@@ -170,8 +171,10 @@ function useStoreValue() {
     resetFilters: () => update((s) => ({ ...s, filters: initialState().filters })),
     setActiveLang: (lang: Lang) => update((s) => ({ ...s, activeLang: lang })),
     updateMe: (patch: Partial<User>) => update((s) => ({ ...s, me: { ...s.me, ...patch } })),
-    toggleSaved: (id: string) =>
-      update((s) => ({ ...s, saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] })),
+    toggleSaved: (id: string) => {
+      haptic();
+      update((s) => ({ ...s, saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] }));
+    },
     markRead: (convId: string) =>
       update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, unread: 0 } : c)) })),
     startConversation: (userId: string, text: string, lang: Lang): string => {
@@ -189,6 +192,7 @@ function useStoreValue() {
       return id;
     },
     sendText: (convId: string, text: string, lang: Lang) => {
+      haptic();
       const conv = state.conversations.find((c) => c.id === convId);
       pushMessage(convId, { id: uid(), from: 'me', kind: 'text', text, lang, at: Date.now() });
       if (conv) simulateReply(convId, conv.userId);
@@ -210,6 +214,7 @@ function useStoreValue() {
     },
     audioFor: (msgId: string) => audio.current[msgId],
     addCorrection: (convId: string, original: string, corrected: string, note: string) => {
+      haptic();
       update((s) => {
         const next = {
           ...s,
@@ -249,7 +254,8 @@ function useStoreValue() {
       return true;
     },
     hasCard: (front: string, back: string) => state.cards.some((c) => c.front === front && c.back === back),
-    reviewCard: (id: string, grade: 0 | 1 | 2 | 3) =>
+    reviewCard: (id: string, grade: 0 | 1 | 2 | 3) => {
+      haptic(grade === 0 ? 20 : 8);
       update((s) => ({
         ...s,
         xp: s.xp + 2,
@@ -261,9 +267,11 @@ function useStoreValue() {
           const due = grade === 0 ? Date.now() + 10 * TIME.MIN : Date.now() + interval * TIME.DAY;
           return { ...c, ease, interval, due, reps: grade === 0 ? 0 : c.reps + 1 };
         }),
-      })),
+      }));
+    },
     deleteCard: (id: string) => update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) })),
-    vote: (answerId: string) =>
+    vote: (answerId: string) => {
+      haptic();
       update((s) => {
         const voted = s.votes.includes(answerId);
         return {
@@ -274,7 +282,8 @@ function useStoreValue() {
             answers: q.answers.map((a) => (a.id === answerId ? { ...a, votes: a.votes + (voted ? -1 : 1) } : a)),
           })),
         };
-      }),
+      });
+    },
     askQuestion: (q: Omit<Question, 'id' | 'at' | 'answers' | 'authorId'>): string => {
       const id = uid();
       update((s) => ({ ...s, questions: [{ ...q, id, at: Date.now(), authorId: 'me', answers: [] }, ...s.questions] }));
@@ -288,8 +297,10 @@ function useStoreValue() {
           q.id === questionId ? { ...q, answers: [...q.answers, { id: uid(), authorId: 'me', body, word, example, votes: 0, at: Date.now() }] } : q,
         ),
       })),
-    toggleRsvp: (eventId: string) =>
-      update((s) => ({ ...s, rsvps: s.rsvps.includes(eventId) ? s.rsvps.filter((x) => x !== eventId) : [...s.rsvps, eventId] })),
+    toggleRsvp: (eventId: string) => {
+      haptic();
+      update((s) => ({ ...s, rsvps: s.rsvps.includes(eventId) ? s.rsvps.filter((x) => x !== eventId) : [...s.rsvps, eventId] }));
+    },
     block: (userId: string) =>
       update((s) => ({
         ...s,

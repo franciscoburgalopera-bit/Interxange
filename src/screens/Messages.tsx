@@ -20,6 +20,25 @@ export function balance(conv: Conversation, target: Lang) {
   return a + b === 0 ? 50 : Math.round((a / (a + b)) * 100);
 }
 
+/**
+ * Read receipts (demo rule until the backend tracks real reads): a message of mine counts as seen
+ * when the partner wrote after it, is typing now, or a couple of minutes have passed.
+ */
+export function isSeen(conv: Conversation, m: Message, typing: boolean) {
+  if (m.from !== 'me') return false;
+  if (typing) return true;
+  if (conv.messages.some((x) => x.from !== 'me' && x.at > m.at)) return true;
+  return Date.now() - m.at > 2 * 60 * 1000;
+}
+
+export function Receipt({ seen, label }: { seen: boolean; label: string }) {
+  return (
+    <span role="img" aria-label={label} style={{ display: 'inline-flex', color: seen ? 'var(--accent)' : 'var(--ink-3)', verticalAlign: 'middle' }}>
+      <Icon name={seen ? 'checks' : 'check'} size={16} stroke={2} />
+    </span>
+  );
+}
+
 export function preview(m: Message | undefined, t: ReturnType<typeof useT>, name: string) {
   if (!m) return '';
   const mine = m.from === 'me';
@@ -101,16 +120,21 @@ export default function Messages() {
               return (
                 <li key={c.id}>
                   <Link to={`/chat/${c.id}`} className="row-link" style={{ alignItems: 'flex-start', borderBottom: '1px solid var(--line-soft)' }}>
-                    <Avatar user={u} size={52} />
+                    <Avatar user={u} size={52} ring={u.online} />
                     <span className="grow">
                       <span className="row gap-8" style={{ alignItems: 'baseline' }}>
                         <span style={{ fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{u.name}</span>
-                        {u.online && <span className="dot-online" role="img" aria-label={t('online')} style={{ alignSelf: 'center', width: 7, height: 7 }} />}
+                        {u.online && <span className="sr-only">{t('online')}</span>}
                         <span className="meta num" style={{ marginLeft: 'auto', fontSize: 12 }}>{last ? shortDate(last.at, locale) : ''}</span>
                       </span>
                       <span className="row gap-8" style={{ marginTop: 2 }}>
                         <span className="grow ellipsis" style={{ fontSize: 14, lineHeight: '20px', color: c.unread ? 'var(--ink)' : 'var(--ink-2)', fontWeight: c.unread ? 500 : 400 }}>
-                          {s.typing[c.id] ? <em className="accent" style={{ fontStyle: 'normal' }}>{t('typing')}</em> : preview(last, t, u.name)}
+                          {s.typing[c.id] ? <em className="accent" style={{ fontStyle: 'normal' }}>{t('typing')}</em> : (
+                            <>
+                              {last?.from === 'me' && last.kind !== 'call' && <><Receipt seen={isSeen(c, last, false)} label={isSeen(c, last, false) ? t('seen') : t('sent')} />{' '}</>}
+                              {preview(last, t, u.name)}
+                            </>
+                          )}
                         </span>
                         {c.unread > 0 && <span className="count num">{c.unread}</span>}
                       </span>

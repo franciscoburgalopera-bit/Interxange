@@ -20,15 +20,16 @@ export function Flag({ code, size = 18, label }: { code: string; size?: number; 
   );
 }
 
-export function Avatar({ user, size = 52, flag = true }: { user: User; size?: number; flag?: boolean }) {
+export function Avatar({ user, size = 52, flag = true, ring = false }: { user: User; size?: number; flag?: boolean; ring?: boolean }) {
+  const ringStyle = ring ? { boxShadow: '0 0 0 2px #FFFFFF, 0 0 0 4px var(--green)' } : undefined;
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
   const flagSize = Math.min(30, Math.max(14, Math.round(size * 0.36)));
   return (
     <span className="avatar" style={{ width: size, height: size }}>
       {user.photo ? (
-        <img className="avatar-img" src={user.photo} alt="" style={{ objectPosition: 'center 25%' }} />
+        <img className="avatar-img" src={user.photo} alt="" style={{ objectPosition: 'center 25%', ...ringStyle }} />
       ) : (
-        <span className="avatar-img" style={{ background: user.tone, fontSize: Math.round(size * 0.32) }} aria-hidden="true">
+        <span className="avatar-img" style={{ background: user.tone, fontSize: Math.round(size * 0.32), ...ringStyle }} aria-hidden="true">
           {initials}
         </span>
       )}
@@ -216,9 +217,38 @@ export function CefrBar({ filled, label, color = 'var(--accent)' }: { filled: nu
   );
 }
 
+/** Small drawing for empty states: two chat bubbles in the brand colors with flags between them. */
+export function EmptyArt() {
+  return (
+    <span aria-hidden="true" style={{ position: 'relative', width: 148, height: 96, display: 'block', marginBottom: 8 }}>
+      <svg width="148" height="96" viewBox="0 0 148 96" style={{ position: 'absolute', inset: 0 }}>
+        <path d="M14 10h68a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H40l-14 12V56H14A10 10 0 0 1 4 46V20a10 10 0 0 1 10-10z" fill="var(--accent-tint)" stroke="var(--accent)" strokeWidth="1.5" />
+        <path d="M66 36h68a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10h-12v12l-14-12H66a10 10 0 0 1-10-10V46a10 10 0 0 1 10-10z" fill="var(--orange-tint)" stroke="var(--orange)" strokeWidth="1.5" />
+        <rect x="18" y="26" width="44" height="5" rx="2.5" fill="var(--accent)" opacity="0.5" />
+        <rect x="18" y="36" width="30" height="5" rx="2.5" fill="var(--accent)" opacity="0.3" />
+        <rect x="70" y="52" width="48" height="5" rx="2.5" fill="var(--orange)" opacity="0.5" />
+        <rect x="70" y="62" width="34" height="5" rx="2.5" fill="var(--orange)" opacity="0.3" />
+      </svg>
+      <span style={{ position: 'absolute', right: 26, top: 6 }}><Flag code="es" size={20} /></span>
+      <span style={{ position: 'absolute', left: 30, bottom: 2 }}><Flag code="br" size={20} /></span>
+      <span style={{ position: 'absolute', right: 4, bottom: 30 }}><Flag code="fr" size={16} /></span>
+    </span>
+  );
+}
+
+/** iOS-style colored tile with a white icon, used before section titles. */
+export function SectionIcon({ icon, color }: { icon: string; color: string }) {
+  return (
+    <span className="section-icon" style={{ background: color }} aria-hidden="true">
+      <Icon name={icon} size={16} stroke={2} />
+    </span>
+  );
+}
+
 export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="stack gap-8" style={{ padding: '48px 24px', textAlign: 'center', alignItems: 'center' }}>
+    <div className="stack gap-8" style={{ padding: '40px 24px', textAlign: 'center', alignItems: 'center' }}>
+      <EmptyArt />
       <p className="h3">{title}</p>
       {body && <p className="small" style={{ maxWidth: 300 }}>{body}</p>}
       {action}
