@@ -175,7 +175,7 @@ function AnswerCard({ a, q, best }: { a: Answer; q: Question; best: boolean }) {
   return (
     <section className={`card${best ? ' tinted' : ''}`} aria-label={t('answerFrom', { name: author.name })}>
       {best && (
-        <p className="row gap-6 accent" style={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, marginBottom: 10 }}>
+        <p className="row gap-6" style={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, marginBottom: 10, color: 'var(--green-text)' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.4 1.7 2.9-.2 1 2.7 2.4 1.7-.8 2.8.8 2.8-2.4 1.7-1 2.7-2.9-.2L12 21.5l-2.4-1.7-2.9.2-1-2.7-2.4-1.7.8-2.8-.8-2.8 2.4-1.7 1-2.7 2.9.2z" fill="currentColor" /></svg>
           {t('bestNativeAnswer')}
         </p>

@@ -5,9 +5,49 @@ import { useLocale, useT } from '../i18n';
 import { Avatar, Empty, Flag, Sheet, TopBar } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { countryName, langLabel, langName, longDate, speak } from '../lib';
-import type { Room } from '../data/types';
+import type { EventItem, EventKind, Room } from '../data/types';
 
 const BANDS = ['beginner', 'intermediate', 'advanced'] as const;
+
+const CHALLENGE_COLORS: Record<string, string> = { voiceNote: 'var(--pink)', correct: 'var(--indigo)', call: 'var(--green)' };
+
+export const KIND_STYLE: Record<EventKind, { text: string; dot: string; tint: string }> = {
+  discussion: { text: 'var(--indigo-text)', dot: 'var(--indigo)', tint: 'var(--indigo-tint)' },
+  workshop: { text: 'var(--orange-text)', dot: 'var(--orange)', tint: 'var(--orange-tint)' },
+  culture: { text: 'var(--pink-text)', dot: 'var(--pink)', tint: 'var(--pink-tint)' },
+  qa: { text: 'var(--teal-text)', dot: 'var(--teal)', tint: 'var(--teal-tint)' },
+};
+
+export function isLive(e: EventItem) {
+  return e.at <= Date.now() && Date.now() < e.at + e.minutes * 60000;
+}
+
+function EventCover({ e, height }: { e: EventItem; height: number }) {
+  const s = useStore();
+  if (e.photo) return <img className="photo" src={e.photo} alt="" style={{ height }} />;
+  // Discussions without a photo show the people taking part on a tinted panel.
+  const people = (e.speakers ?? [e.hostId]).slice(0, 3).map((id) => s.user(id));
+  return (
+    <div className="photo" style={{ height, background: KIND_STYLE[e.kind].tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span className="row">
+        {people.map((u, i) => (
+          <span key={u.id} style={{ marginLeft: i ? -14 : 0, borderRadius: '50%', boxShadow: '0 0 0 3px #FFFFFF', display: 'inline-flex' }}>
+            <Avatar user={u} size={64} flag={false} />
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function LiveBadge({ label }: { label: string }) {
+  return (
+    <span className="row gap-6" style={{ position: 'absolute', left: 10, top: 10, background: 'var(--red)', color: '#FFFFFF', borderRadius: 6, padding: '3px 8px', fontSize: 12, fontWeight: 700 }}>
+      <span className="rec-dot" style={{ width: 6, height: 6, background: '#FFFFFF' }} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
 
 export default function Practice() {
   const t = useT();
@@ -32,12 +72,12 @@ export default function Practice() {
         <header className="page-header row between">
           <h1 className="h1">{t('tabPractice')}</h1>
           <p className="row gap-6 num" style={{ fontSize: 14, fontWeight: 600 }}>
-            <Icon name="flame" size={18} color="#B4441B" stroke={1.7} />{t('streakDays', { n: s.streak })}
+            <Icon name="flame" size={18} color="var(--orange)" stroke={1.7} />{t('streakDays', { n: s.streak })}
           </p>
         </header>
 
-        <section className="card" style={{ margin: '18px 16px 0', padding: 16 }} aria-label={t('notebook')}>
-          <p className="label" style={{ color: 'var(--ink-2)', fontSize: 13 }}>{t('notebook')}</p>
+        <section className="card" style={{ margin: '18px 16px 0', padding: 16, background: 'var(--indigo-tint)', borderColor: 'var(--indigo-line)' }} aria-label={t('notebook')}>
+          <p className="label" style={{ color: 'var(--indigo-text)', fontSize: 13, fontWeight: 600 }}>{t('notebook')}</p>
           <p className="num" style={{ marginTop: 2, fontSize: 24, lineHeight: '30px', fontWeight: 600, letterSpacing: '-0.015em' }}>
             {due.length ? t('cardsDue', { n: due.length }) : t('allCaughtUp')}
           </p>
@@ -64,7 +104,7 @@ export default function Practice() {
                   <p className="grow" style={{ fontSize: 16, lineHeight: '22px', fontWeight: 500 }}>{t(`challenge_${c.id}`, { lang: langName(s.activeLang, locale), mine: langName(s.me.native[0], locale) })}</p>
                   <p className="num" style={{ fontSize: 13, fontWeight: 600, color: complete ? 'var(--success)' : 'var(--ink)' }}>{complete ? t('done') : t('xOfY', { x: done, y: c.target })}</p>
                 </div>
-                <div className="bar" style={{ marginTop: 10 }}><span style={{ width: `${(done / c.target) * 100}%`, background: complete ? 'var(--success)' : undefined }} /></div>
+                <div className="bar" style={{ marginTop: 10 }}><span style={{ width: `${(done / c.target) * 100}%`, background: complete ? 'var(--green)' : CHALLENGE_COLORS[c.id] }} /></div>
                 <p className="meta num" style={{ fontSize: 12, marginTop: 6 }}>{complete ? t('pointsEarned', { n: c.points }) : t('points', { n: c.points })}</p>
               </li>
             );
@@ -99,17 +139,28 @@ export default function Practice() {
         <div className="hscroll" style={{ gap: 12, padding: '0 16px 28px' }}>
           {events.map((e) => {
             const going = s.rsvps.includes(e.id);
+            const live = isLive(e);
+            const k = KIND_STYLE[e.kind];
             return (
               <article key={e.id} style={{ flex: 'none', width: 260 }}>
-                <Link to={`/practice/event/${e.id}`} style={{ color: 'var(--ink)' }}>
-                  {e.photo ? <img className="photo" src={e.photo} alt="" style={{ height: 150 }} /> : <div className="photo" style={{ height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Flag code={e.country} size={48} /></div>}
-                  <p className="row gap-6 meta-2" style={{ marginTop: 10 }}><Flag code={e.country} size={16} />{t('hostedFrom', { country: countryName(e.country, locale), lang: langName(e.lang, locale) })}</p>
+                <Link to={`/practice/event/${e.id}`} style={{ color: 'var(--ink)', display: 'block', position: 'relative' }}>
+                  <EventCover e={e} height={150} />
+                  {live && <LiveBadge label={t('liveNow')} />}
+                  <p className="row gap-6" style={{ marginTop: 10, fontSize: 13, lineHeight: '18px', fontWeight: 600, color: k.text }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: k.dot }} aria-hidden="true" />
+                    {t(`kind_${e.kind}`)} · {t('online')}
+                  </p>
                   <p style={{ marginTop: 4, fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{e.title}</p>
-                  <p className="meta-2 num" style={{ marginTop: 4 }}>{longDate(e.at, locale)} · {t('goingCount', { n: e.going + (going ? 1 : 0) })}</p>
+                  <p className="row gap-6 meta-2" style={{ marginTop: 4 }}><Flag code={e.country} size={16} />{t('hostedFrom', { country: countryName(e.country, locale), lang: langName(e.lang, locale) })}</p>
+                  <p className="meta-2 num" style={{ marginTop: 2 }}>{live ? t('liveNow') : longDate(e.at, locale)} · {t('goingCount', { n: e.going + (going ? 1 : 0) })}</p>
                 </Link>
-                <button className={`btn btn-sm ${going ? 'btn-outline' : 'btn-primary'}`} style={{ marginTop: 10 }} onClick={() => { s.toggleRsvp(e.id); s.showToast(going ? t('spotReleased') : t('spotSaved')); }}>
-                  {going ? <><Icon name="check" size={16} stroke={2} />{t('going')}</> : t('saveSpot')}
-                </button>
+                {live ? (
+                  <Link to={`/practice/live/${e.id}`} className="btn btn-sm" style={{ marginTop: 10, background: 'var(--red)', color: '#FFFFFF' }}>{t('joinNow')}</Link>
+                ) : (
+                  <button className={`btn btn-sm ${going ? 'btn-outline' : 'btn-primary'}`} style={{ marginTop: 10 }} onClick={() => { s.toggleRsvp(e.id); s.showToast(going ? t('spotReleased') : t('spotSaved')); }}>
+                    {going ? <><Icon name="check" size={16} stroke={2} />{t('going')}</> : t('saveSpot')}
+                  </button>
+                )}
               </article>
             );
           })}
@@ -226,13 +277,17 @@ export function Notebook() {
   );
 }
 
-export function RoomView() {
+export function RoomView({ fromEvent = false }: { fromEvent?: boolean }) {
   const { id } = useParams();
   const t = useT();
   const locale = useLocale();
   const s = useStore();
   const navigate = useNavigate();
-  const room = s.rooms.find((r) => r.id === id) as Room | undefined;
+  // A live virtual event opens in the same room layout as voice rooms.
+  const ev = fromEvent ? s.events.find((x) => x.id === id) : undefined;
+  const room: Room | undefined = ev
+    ? { id: ev.id, lang: ev.lang, band: 'intermediate', title: ev.title, levels: t(`kind_${ev.kind}`), hostId: ev.hostId, speakers: ev.speakers ?? [ev.hostId], listeners: ev.going }
+    : s.rooms.find((r) => r.id === id);
   const [hand, setHand] = useState(false);
   const [speaking, setSpeaking] = useState(0);
   const [onStage, setOnStage] = useState(false);
@@ -293,6 +348,8 @@ export function EventView() {
   if (!e) return null;
   const host = s.user(e.hostId);
   const going = s.rsvps.includes(e.id);
+  const live = isLive(e);
+  const k = KIND_STYLE[e.kind];
   const addToCalendar = () => {
     const fmt = (d: number) => new Date(d).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `DTSTART:${fmt(e.at)}`, `DTEND:${fmt(e.at + e.minutes * 60000)}`, `SUMMARY:${e.title}`, 'DESCRIPTION:Interxange', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -305,11 +362,19 @@ export function EventView() {
     <div className="screen">
       <TopBar title={t('event')} back="/practice" />
       <div className="scroll">
-        {e.photo && <img src={e.photo} alt="" style={{ width: '100%', height: 240, objectFit: 'cover' }} />}
+        <div style={{ position: 'relative' }}>
+          <EventCover e={e} height={240} />
+          {live && <LiveBadge label={t('liveNow')} />}
+        </div>
         <div className="pad" style={{ paddingTop: 18, paddingBottom: 24 }}>
-          <p className="row gap-6 meta-2"><Flag code={e.country} size={16} />{t('hostedFrom', { country: countryName(e.country, locale), lang: langName(e.lang, locale) })}</p>
+          <p className="row gap-6" style={{ fontSize: 13, lineHeight: '18px', fontWeight: 600, color: k.text }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: k.dot }} aria-hidden="true" />
+            {t(`kind_${e.kind}`)} · {t('online')}
+          </p>
           <h1 className="h1" style={{ marginTop: 6 }}>{e.title}</h1>
-          <p className="body-2 num" style={{ marginTop: 8 }}>{longDate(e.at, locale)} · {e.minutes} min</p>
+          <p className="row gap-6 meta-2" style={{ marginTop: 8 }}><Flag code={e.country} size={16} />{t('hostedFrom', { country: countryName(e.country, locale), lang: langName(e.lang, locale) })}</p>
+          <p className="body-2 num" style={{ marginTop: 4 }}>{live ? t('liveNow') : longDate(e.at, locale)} · {e.minutes} min</p>
+          <p className="small card" style={{ marginTop: 14, background: k.tint, borderColor: 'transparent', color: 'var(--ink-2)' }}>{t('onlineEventNote')}</p>
           <p className="body" style={{ marginTop: 16 }}>{e.description}</p>
           <div className="row gap-10" style={{ marginTop: 20 }}>
             <Avatar user={host} size={40} />
@@ -319,10 +384,16 @@ export function EventView() {
         </div>
       </div>
       <div className="row gap-8" style={{ flex: 'none', padding: '10px 16px calc(12px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--line)' }}>
-        <button className="btn btn-outline" onClick={addToCalendar}><Icon name="calendar" size={18} />{t('addToCalendar')}</button>
-        <button className={`btn grow ${going ? 'btn-outline' : 'btn-primary'}`} onClick={() => { s.toggleRsvp(e.id); s.showToast(going ? t('spotReleased') : t('spotSaved')); }}>
-          {going ? t('going') : t('saveSpot')}
-        </button>
+        {live ? (
+          <Link to={`/practice/live/${e.id}`} className="btn grow" style={{ background: 'var(--red)', color: '#FFFFFF' }}>{t('joinNow')}</Link>
+        ) : (
+          <>
+            <button className="btn btn-outline" onClick={addToCalendar}><Icon name="calendar" size={18} />{t('addToCalendar')}</button>
+            <button className={`btn grow ${going ? 'btn-outline' : 'btn-primary'}`} onClick={() => { s.toggleRsvp(e.id); s.showToast(going ? t('spotReleased') : t('spotSaved')); }}>
+              {going ? t('going') : t('saveSpot')}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

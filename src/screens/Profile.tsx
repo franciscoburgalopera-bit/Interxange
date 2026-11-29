@@ -212,7 +212,7 @@ export function EditProfile() {
           {SLOTS.map((sl) => (
             <Row key={sl.id} label={t(`slot_${sl.id}`)}>
               {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                <button key={d} aria-pressed={hasSlot(d, sl.from)} aria-label={`${weekdayShort(d, locale)} ${t(`slot_${sl.id}`)}`} onClick={() => toggleSlot(d, sl.from, sl.to)} style={{ height: 36, borderRadius: 6, background: hasSlot(d, sl.from) ? 'var(--accent)' : '#F2F2F4', transition: 'background-color 150ms ease' }} />
+                <button key={d} aria-pressed={hasSlot(d, sl.from)} aria-label={`${weekdayShort(d, locale)} ${t(`slot_${sl.id}`)}`} onClick={() => toggleSlot(d, sl.from, sl.to)} style={{ height: 36, borderRadius: 6, background: hasSlot(d, sl.from) ? 'var(--teal)' : 'var(--surface)', transition: 'background-color 150ms ease' }} />
               ))}
             </Row>
           ))}
@@ -287,12 +287,12 @@ export function Visitors() {
 }
 
 const ACCENTS = [
-  { hex: '#0B6B55', key: 'colorGreen' },
-  { hex: '#B4441B', key: 'colorRust' },
-  { hex: '#1F4E8C', key: 'colorInk' },
-  { hex: '#0E7490', key: 'colorTeal' },
-  { hex: '#9F1239', key: 'colorWine' },
-  { hex: '#111214', key: 'colorBlack' },
+  { hex: '#0071E3', key: 'colorBlue' },
+  { hex: '#5856D6', key: 'colorIndigo' },
+  { hex: '#8944AB', key: 'colorPurple' },
+  { hex: '#D30F45', key: 'colorPink' },
+  { hex: '#C93400', key: 'colorOrange' },
+  { hex: '#248A3D', key: 'colorGreen' },
 ] as const;
 
 const NATIVE_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français' };

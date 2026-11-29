@@ -67,7 +67,7 @@ export default function Messages() {
 
         {upcoming && !q && (
           <section className="card row gap-12" style={{ margin: '4px 16px 8px' }} aria-label={t('upcomingCall')}>
-            <span style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="phone" size={20} /></span>
+            <span style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--green-tint)', color: 'var(--green-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="phone" size={20} /></span>
             <div className="grow">
               <p style={{ fontSize: 15, lineHeight: '20px', fontWeight: 600 }}>{t('voiceCallWith', { name: s.user(upcoming.userId).name.split(' ')[0] })}</p>
               <p className="meta-2 num">{longDate(upcoming.scheduledCall!.at, locale)} · {upcoming.scheduledCall!.minutes} min · {t('firstLangFirst', { lang: langName(upcoming.scheduledCall!.firstLang, locale) })}</p>

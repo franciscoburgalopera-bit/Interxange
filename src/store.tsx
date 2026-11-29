@@ -57,7 +57,7 @@ function initialState(): Persisted {
     me: ME,
     activeLang: ME.learning[0].lang,
     settings: {
-      uiLang: detectLang(), accent: '#0B6B55', hideVisits: false, showAge: false, showLocalTime: false,
+      uiLang: detectLang(), accent: '#0071E3', hideVisits: false, showAge: false, showLocalTime: false,
       verifiedOnly: false, contactVerifiedOnly: false, contactLearnersOnly: true, ageMin: 18, ageMax: 99,
       quietHours: true, notifications: true,
     },
@@ -82,7 +82,10 @@ function load(): Persisted {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
     const parsed = JSON.parse(raw) as Persisted;
-    return parsed.v === 1 ? { ...initialState(), ...parsed } : initialState();
+    if (parsed.v !== 1) return initialState();
+    const palette = ['#0071E3', '#5856D6', '#8944AB', '#D30F45', '#C93400', '#248A3D'];
+    if (parsed.settings && !palette.includes(parsed.settings.accent)) parsed.settings.accent = '#0071E3';
+    return { ...initialState(), ...parsed };
   } catch {
     return initialState();
   }

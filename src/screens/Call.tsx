@@ -135,7 +135,7 @@ export default function Call() {
           <CallButton label={t('speaker')} icon="speaker" on={speaker} onClick={() => setSpeaker(!speaker)} />
           <CallButton label={video ? t('cameraOff') : t('cameraOn')} icon="video" on={video} onClick={() => setVideo(!video)} />
           <button className="press stack gap-6" onClick={end} style={{ alignItems: 'center', fontSize: 12, color: '#FFFFFF' }}>
-            <span style={{ width: 60, height: 60, borderRadius: '50%', background: '#D92D20', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 60, height: 60, borderRadius: '50%', background: 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="phone" size={24} style={{ transform: 'rotate(135deg)' }} />
             </span>
             {t('endCall')}

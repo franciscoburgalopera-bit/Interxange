@@ -63,7 +63,7 @@ export function LanguagesBlock({ user }: { user: User }) {
         {user.native.map((l) => (
           <div key={l} style={{ marginTop: 6 }}>
             <p className="h3">{langLabel(l, locale)}</p>
-            <div style={{ marginTop: 8 }}><CefrBar filled={6} label={t('native')} /></div>
+            <div style={{ marginTop: 8 }}><CefrBar filled={6} label={t('native')} color="var(--green)" /></div>
             <p className="meta-2" style={{ fontSize: 12, marginTop: 6 }}>{t('native')}</p>
           </div>
         ))}
@@ -97,7 +97,7 @@ export function Availability({ user, note }: { user: User; note: string }) {
           return (
             <div key={d} style={{ textAlign: 'center' }}>
               <p className="label" style={{ color: 'var(--ink-2)' }}>{weekdayShort(d, locale)}</p>
-              <div className="num" style={{ marginTop: 6, height: 44, borderRadius: 6, background: slot ? 'var(--accent-tint)' : '#F6F6F7', color: slot ? 'var(--accent)' : '#8A8D93', fontSize: 11, lineHeight: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 2 }}>
+              <div className="num" style={{ marginTop: 6, height: 44, borderRadius: 6, background: slot ? 'var(--teal-tint)' : 'var(--surface)', color: slot ? 'var(--teal-text)' : '#8E8E93', fontSize: 11, lineHeight: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 2 }}>
                 {slot ? <span>{hourLabel(slot.from, locale)}<br />{hourLabel(slot.to, locale)}</span> : '–'}
               </div>
             </div>

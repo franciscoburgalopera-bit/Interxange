@@ -50,6 +50,7 @@ export default function App() {
         <Route path="/practice/review" element={<Review />} />
         <Route path="/practice/notebook" element={<Notebook />} />
         <Route path="/practice/room/:id" element={<RoomView />} />
+        <Route path="/practice/live/:id" element={<RoomView fromEvent />} />
         <Route path="/practice/event/:id" element={<EventView />} />
         <Route path="/profile/edit" element={<EditProfile />} />
         <Route path="/profile/visitors" element={<Visitors />} />

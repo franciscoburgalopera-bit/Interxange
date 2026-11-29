@@ -101,10 +101,15 @@ export interface Room {
   listeners: number;
 }
 
+export type EventKind = 'discussion' | 'workshop' | 'culture' | 'qa';
+
+/** Online event held inside the app (audio/video room), never in person. */
 export interface EventItem {
   id: string;
+  kind: EventKind;
   lang: Lang;
   country: string;
+  speakers?: string[];
   title: string;
   description: string;
   photo?: string;

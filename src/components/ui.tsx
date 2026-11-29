@@ -147,16 +147,16 @@ export function ExchangeMeter({ a, aLabel, bLabel, height = 4 }: { a: number; aL
   return (
     <div className="meter" role="img" aria-label={`${aLabel} ${a}%, ${bLabel} ${100 - a}%`} style={{ height }}>
       <span style={{ width: `${a}%`, background: 'var(--accent)' }} />
-      <span style={{ flex: 1, background: '#C9CCD1' }} />
+      <span style={{ flex: 1, background: 'var(--orange)' }} />
     </div>
   );
 }
 
-export function CefrBar({ filled, label }: { filled: number; label: string }) {
+export function CefrBar({ filled, label, color = 'var(--accent)' }: { filled: number; label: string; color?: string }) {
   return (
     <div role="img" aria-label={label} className="row gap-4" style={{ gap: 3 }}>
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < filled ? 'var(--accent)' : '#E2E3E6' }} />
+        <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < filled ? color : 'var(--track)' }} />
       ))}
     </div>
   );

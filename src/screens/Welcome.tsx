@@ -4,13 +4,18 @@ import { useT } from '../i18n';
 import { Flag } from '../components/ui';
 import { LANGS, type Lang } from '../data/types';
 
-const TALL = 'min(176px, 19dvh)';
-const SHORT = 'min(136px, 14.5dvh)';
-const TILES = [
-  { photo: '/photos/sofia.jpg', flag: 'mx', lang: 'es' as Lang, h: TALL },
-  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'fr' as Lang, h: SHORT },
-  { photo: '/photos/ana.jpg', flag: 'br', lang: 'pt' as Lang, h: SHORT },
-  { photo: '/photos/alex.jpg', flag: 'us', lang: 'en' as Lang, h: TALL },
+type Tile = { photo: string; flag: string; lang: Lang; h: number };
+const COLUMN_A: Tile[] = [
+  { photo: '/photos/sofia.jpg', flag: 'mx', lang: 'es', h: 176 },
+  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'fr', h: 136 },
+  { photo: '/photos/camila.jpg', flag: 'pe', lang: 'es', h: 176 },
+  { photo: '/photos/alex.jpg', flag: 'us', lang: 'en', h: 136 },
+];
+const COLUMN_B: Tile[] = [
+  { photo: '/photos/ana.jpg', flag: 'br', lang: 'pt', h: 136 },
+  { photo: '/photos/lucia.jpg', flag: 'es', lang: 'es', h: 176 },
+  { photo: '/photos/mateo.jpg', flag: 'ar', lang: 'es', h: 136 },
+  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'en', h: 176 },
 ];
 
 const NATIVE_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français' };
@@ -25,18 +30,21 @@ export default function Welcome() {
     navigate('/discover', { replace: true });
   };
 
-  const tile = (i: number) => {
-    const x = TILES[i];
-    return (
-      <div className="fade-up" style={{ position: 'relative', height: x.h, borderRadius: 8, overflow: 'hidden', background: 'var(--surface)', animationDelay: `${[0, 60, 110, 150][i]}ms` }}>
-        <img src={x.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%' }} />
-        <span className="row gap-6" style={{ position: 'absolute', left: 8, bottom: 8, background: '#FFFFFF', borderRadius: 6, padding: '4px 8px 4px 4px', fontSize: 12, lineHeight: '16px', fontWeight: 600 }}>
-          <Flag code={x.flag} size={16} />
-          {t(`teaches_${x.lang}`)}
-        </span>
-      </div>
-    );
-  };
+  const tile = (x: Tile, key: string) => (
+    <div key={key} style={{ position: 'relative', height: x.h, flex: 'none', borderRadius: 8, overflow: 'hidden', background: 'var(--surface)' }}>
+      <img src={x.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%' }} />
+      <span className="row gap-6" style={{ position: 'absolute', left: 8, bottom: 8, background: '#FFFFFF', borderRadius: 6, padding: '4px 8px 4px 4px', fontSize: 12, lineHeight: '16px', fontWeight: 600 }}>
+        <Flag code={x.flag} size={16} />
+        {t(`teaches_${x.lang}`)}
+      </span>
+    </div>
+  );
+  // Each column holds its tiles twice so the loop is seamless.
+  const column = (tiles: Tile[], dir: 'up' | 'down') => (
+    <div className={`marquee-col ${dir}`}>
+      {[...tiles, ...tiles].map((x, i) => tile(x, `${dir}-${i}`))}
+    </div>
+  );
 
   return (
     <div className="screen" style={{ padding: '20px 20px calc(24px + env(safe-area-inset-bottom))', overflowY: 'auto' }}>
@@ -59,9 +67,9 @@ export default function Welcome() {
         </label>
       </div>
 
-      <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 20 }}>
-        <div className="stack gap-8">{tile(0)}{tile(1)}</div>
-        <div className="stack gap-8" style={{ paddingTop: 28 }}>{tile(2)}{tile(3)}</div>
+      <div className="marquee" aria-hidden="true" style={{ height: 'min(352px, 38dvh)', marginTop: 20 }}>
+        {column(COLUMN_A, 'up')}
+        {column(COLUMN_B, 'down')}
       </div>
 
       <h1 style={{ marginTop: 24, fontSize: 38, lineHeight: '42px', fontWeight: 600, letterSpacing: '-0.03em', whiteSpace: 'pre-line' }}>{t('welcomeTitle')}</h1>

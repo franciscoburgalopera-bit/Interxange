@@ -142,7 +142,7 @@ export function ReportSheet({ user, open, onClose, onDone }: { user: User; open:
         {reasons.map((r) => (
           <button key={r} className="row gap-12" style={{ padding: '13px 0', borderBottom: '1px solid var(--line)', fontSize: 15 }} onClick={() => setReason(r)} aria-pressed={reason === r}>
             <span className="grow">{t(r)}</span>
-            <span style={{ width: 20, height: 20, borderRadius: '50%', border: reason === r ? '6px solid var(--accent)' : '1.5px solid #B8BBC0' }} />
+            <span style={{ width: 20, height: 20, borderRadius: '50%', border: reason === r ? '6px solid var(--accent)' : '1.5px solid #C7C7CC' }} />
           </button>
         ))}
       </div>
