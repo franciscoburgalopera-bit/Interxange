@@ -50,7 +50,7 @@ export default function Welcome() {
     <div className="screen" style={{ padding: '20px 20px calc(24px + env(safe-area-inset-bottom))', overflowY: 'auto' }}>
       <div className="row between">
         <p style={{ fontSize: 20, lineHeight: '24px', fontWeight: 700, letterSpacing: '-0.03em' }}>
-          Inter<span className="accent">x</span>ange
+          Inter<span style={{ color: '#0B6B55' }}>x</span>ange
         </p>
         <label className="row gap-6" style={{ position: 'relative' }}>
           <span className="sr-only">{t('appLanguage')}</span>
