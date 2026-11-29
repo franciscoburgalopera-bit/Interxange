@@ -5,7 +5,7 @@ import { useLocale, useT } from '../i18n';
 import { Avatar, Empty, Flag, Sheet, Switch, TopBar } from '../components/ui';
 import { Icon, VerifiedMark } from '../components/Icon';
 import { Availability, LanguagesBlock, Stat, VoiceIntro } from './PartnerProfile';
-import { INTERESTS, LANG_COUNTRIES, LANGS, LEVELS, type Interest, type Lang, type Level, type PromptKey, type Slot } from '../data/types';
+import { INTERESTS, LANG_COUNTRIES, LANGS, LEVELS, UI_LANGS, UI_LANG_NAMES, type Interest, type Lang, type Level, type PromptKey, type Slot } from '../data/types';
 import { countryName, langLabel, langName, relTime, replyLabel, weekdayShort } from '../lib';
 
 export default function Profile() {
@@ -295,7 +295,6 @@ const ACCENTS = [
   { hex: '#248A3D', key: 'colorGreen' },
 ] as const;
 
-const NATIVE_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français' };
 
 export function Settings() {
   const t = useT();
@@ -309,7 +308,7 @@ export function Settings() {
       <div className="scroll pad" style={{ paddingBottom: 32 }}>
         <h2 className="label" style={{ margin: '20px 0 8px' }}>{t('appLanguage')}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-          {LANGS.map((l) => <button key={l} className="chip" style={{ height: 44, justifyContent: 'center' }} aria-pressed={st.uiLang === l} onClick={() => s.setSettings({ uiLang: l })}>{NATIVE_NAMES[l]}</button>)}
+          {UI_LANGS.map((l, i) => <button key={l} className="chip" style={{ height: 44, justifyContent: 'center', fontSize: 14, gridColumn: i < 2 ? 'span 1' : undefined }} aria-pressed={st.uiLang === l} onClick={() => s.setSettings({ uiLang: l })}>{UI_LANG_NAMES[l]}</button>)}
         </div>
 
         <h2 className="label" style={{ margin: '24px 0 8px' }}>{t('accentColor')}</h2>

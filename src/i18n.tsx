@@ -1,15 +1,16 @@
 import { useCallback } from 'react';
-import type { Lang } from './data/types';
+import type { Lang, UiLang } from './data/types';
 import { useStore } from './store';
 import { en } from './locales/en';
 import { es } from './locales/es';
 import { pt } from './locales/pt';
 import { fr } from './locales/fr';
+import { esES } from './locales/esES';
 
 export type Key = keyof typeof en;
 export type Dict = Record<Key, string>;
 
-export const DICTS: Record<Lang, Dict> = { en, es, pt, fr };
+export const DICTS: Record<UiLang, Dict> = { en, es, 'es-ES': esES, pt, fr };
 
 export function format(str: string, vars?: Record<string, string | number>) {
   if (!vars) return str;
@@ -29,5 +30,6 @@ export function useT() {
 
 export function useLocale(): string {
   const { settings } = useStore();
-  return settings.uiLang;
+  // Locale for dates, numbers and language/country names: Latin American Spanish uses es-419.
+  return settings.uiLang === 'es' ? 'es-419' : settings.uiLang;
 }

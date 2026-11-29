@@ -2,23 +2,30 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { Flag } from '../components/ui';
-import { LANGS, type Lang } from '../data/types';
+import { UI_LANGS, UI_LANG_NAMES, type Lang, type UiLang } from '../data/types';
 
 type Tile = { photo: string; flag: string; lang: Lang; h: number };
+// 15 people from 13 countries across the four languages.
 const COLUMN_A: Tile[] = [
   { photo: '/photos/sofia.jpg', flag: 'mx', lang: 'es', h: 176 },
-  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'fr', h: 136 },
-  { photo: '/photos/camila.jpg', flag: 'pe', lang: 'es', h: 176 },
-  { photo: '/photos/alex.jpg', flag: 'us', lang: 'en', h: 136 },
+  { photo: '/photos/gb-woman.jpg', flag: 'gb', lang: 'en', h: 136 },
+  { photo: '/photos/sn-man.jpg', flag: 'sn', lang: 'fr', h: 176 },
+  { photo: '/photos/camila.jpg', flag: 'pe', lang: 'es', h: 136 },
+  { photo: '/photos/pt-man.jpg', flag: 'pt', lang: 'pt', h: 176 },
+  { photo: '/photos/au-woman.jpg', flag: 'au', lang: 'en', h: 136 },
+  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'fr', h: 176 },
 ];
 const COLUMN_B: Tile[] = [
   { photo: '/photos/ana.jpg', flag: 'br', lang: 'pt', h: 136 },
+  { photo: '/photos/fr-woman.jpg', flag: 'fr', lang: 'fr', h: 176 },
+  { photo: '/photos/co-man.jpg', flag: 'co', lang: 'es', h: 136 },
   { photo: '/photos/lucia.jpg', flag: 'es', lang: 'es', h: 176 },
-  { photo: '/photos/mateo.jpg', flag: 'ar', lang: 'es', h: 136 },
-  { photo: '/photos/kenji.jpg', flag: 'ca', lang: 'en', h: 176 },
+  { photo: '/photos/ao-woman.jpg', flag: 'ao', lang: 'pt', h: 136 },
+  { photo: '/photos/mateo.jpg', flag: 'ar', lang: 'es', h: 176 },
+  { photo: '/photos/be-woman.jpg', flag: 'be', lang: 'fr', h: 136 },
+  { photo: '/photos/alex.jpg', flag: 'us', lang: 'en', h: 176 },
 ];
 
-const NATIVE_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français' };
 
 export default function Welcome() {
   const t = useT();
@@ -62,23 +69,23 @@ export default function Welcome() {
           <select
             className="field"
             value={settings.uiLang}
-            onChange={(e) => setSettings({ uiLang: e.target.value as Lang })}
+            onChange={(e) => setSettings({ uiLang: e.target.value as UiLang })}
             style={{ height: 36, width: 'auto', fontSize: 14, paddingLeft: 10 }}
           >
-            {LANGS.map((l) => (
-              <option key={l} value={l}>{NATIVE_NAMES[l]}</option>
+            {UI_LANGS.map((l) => (
+              <option key={l} value={l}>{UI_LANG_NAMES[l]}</option>
             ))}
           </select>
         </label>
       </div>
 
-      <div className="marquee" aria-hidden="true" style={{ height: 'min(320px, 27dvh)', marginTop: 18 }}>
+      <div className="marquee" aria-hidden="true" style={{ height: 'min(420px, 33dvh)', marginTop: 16 }}>
         {column(COLUMN_A, 'up')}
         {column(COLUMN_B, 'down')}
       </div>
 
-      <h1 style={{ marginTop: 20, fontSize: 36, lineHeight: '40px', fontWeight: 600, letterSpacing: '-0.03em', whiteSpace: 'pre-line' }}>{t('welcomeTitle')}</h1>
-      <p style={{ marginTop: 12, fontSize: 17, lineHeight: '26px', color: 'var(--ink-2)' }}>{t('welcomeBody')}</p>
+      <h1 style={{ marginTop: 16, fontSize: 28, lineHeight: '32px', fontWeight: 600, letterSpacing: '-0.03em', whiteSpace: 'pre-line' }}>{t('welcomeTitle')}</h1>
+      <p style={{ marginTop: 8, fontSize: 15, lineHeight: '22px', color: 'var(--ink-2)' }}>{t('welcomeBody')}</p>
 
       <div className="stack gap-8" style={{ marginTop: 'auto', paddingTop: 18 }}>
         {/* Sign in with Apple and Google follow each provider's button guidelines (black Apple button, white Google button with the G). */}

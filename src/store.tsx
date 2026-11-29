@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
-import type { Card, Conversation, Lang, Level, Message, Question, User } from './data/types';
+import type { Card, Conversation, Lang, Level, Message, Question, UiLang, User } from './data/types';
 import { haptic } from './lib';
 
 export interface Filters {
@@ -11,7 +11,7 @@ export interface Filters {
 }
 
 export interface Settings {
-  uiLang: Lang;
+  uiLang: UiLang;
   accent: string;
   hideVisits: boolean;
   showAge: boolean;
@@ -48,9 +48,11 @@ interface Persisted {
 
 const KEY = 'interxange-state-v1';
 
-function detectLang(): Lang {
-  const l = (navigator.language || 'en').slice(0, 2);
-  return (['es', 'en', 'pt', 'fr'] as const).includes(l as Lang) ? (l as Lang) : 'en';
+function detectLang(): UiLang {
+  const full = navigator.language || 'en';
+  const l = full.slice(0, 2);
+  if (l === 'es') return /-ES$/i.test(full) ? 'es-ES' : 'es';
+  return (['en', 'pt', 'fr'] as const).includes(l as 'en') ? (l as Lang) : 'en';
 }
 
 function initialState(): Persisted {

@@ -8,7 +8,8 @@ import Messages, { Requests } from './screens/Messages';
 import Chat from './screens/Chat';
 import Call from './screens/Call';
 import Forum, { Ask, QuestionView } from './screens/Forum';
-import Practice, { EventView, Notebook, Review, RoomView } from './screens/Practice';
+import Practice, { EventView, Notebook, RoomView } from './screens/Practice';
+import Review from './screens/Quiz';
 import Profile, { EditProfile, Settings, Visitors } from './screens/Profile';
 
 function TabsLayout() {

@@ -3,6 +3,11 @@ export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 export const LANGS: Lang[] = ['es', 'en', 'pt', 'fr'];
 export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
+/** Interface languages: the four learning languages, with Spanish split into Latin America and Spain. */
+export type UiLang = Lang | 'es-ES';
+export const UI_LANGS: UiLang[] = ['es', 'es-ES', 'en', 'pt', 'fr'];
+export const UI_LANG_NAMES: Record<UiLang, string> = { es: 'Español (Latinoamérica)', 'es-ES': 'Español (España)', en: 'English', pt: 'Português', fr: 'Français' };
+
 /** Countries offered for each language in Discover, Forum and events. */
 export const LANG_COUNTRIES: Record<Lang, string[]> = {
   es: ['mx', 'es', 'ar', 'co', 'pe'],

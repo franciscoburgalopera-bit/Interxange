@@ -112,7 +112,7 @@ export const en = {
   bandNote_intermediate: 'B1–B2 rooms: natural pace, hosts pause for questions.', bandNote_advanced: 'C1–C2 rooms: native speed, slang welcome.',
   kind_discussion: 'Discussion', kind_workshop: 'Workshop', kind_culture: 'Culture', kind_qa: 'Q&A', liveNow: 'Live now', joinNow: 'Join now', onlineEventNote: 'Online event. Join from the app with audio or video; just listening is fine.', culturalEvents: 'Virtual events', hostedFrom: 'From {country} · In {lang}', goingCount: '{n} going', going: 'Going', saveSpot: 'Save a spot',
   spotSaved: 'Spot saved. We’ll remind you 10 minutes before.', spotReleased: 'Spot released',
-  review: 'Review', reviewDone: 'Review done', reviewDoneBody: 'You reviewed {n} cards. {again} will come back in a few minutes.', backToPractice: 'Back to Practice',
+  quizChoose: 'Choose the correct sentence', quizOrder: 'Put the words in order', quizListen: 'Tap what you hear', replay: 'Play again', check: 'Check', continueBtn: 'Continue', feedbackRight: 'Correct!', feedbackWrong: 'Correct answer:', inARow: '{n} in a row!', quizDone: 'Session complete!', quizAccuracy: 'Accuracy', quizScore: '{right} of {total} correct', review: 'Review', reviewDone: 'Review done', reviewDoneBody: 'You reviewed {n} cards. {again} will come back in a few minutes.', backToPractice: 'Back to Practice',
   cardXofY: 'Card {x} of {y}', showFront: 'Show front', showAnswer: 'Show answer', fromForum: 'From the forum', youWrote: 'You wrote',
   tapToReveal: 'Say it in your head, then tap to check', correctVersion: 'Correct version',
   grade_again: 'Again', grade_hard: 'Hard', grade_good: 'Good', grade_easy: 'Easy',

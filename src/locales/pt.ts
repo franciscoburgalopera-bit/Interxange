@@ -102,7 +102,7 @@ export const pt: Dict = {
   bandNote_intermediate: 'Salas B1–B2: ritmo natural, com pausas para perguntas.', bandNote_advanced: 'Salas C1–C2: velocidade nativa, gírias bem-vindas.',
   kind_discussion: 'Debate', kind_workshop: 'Oficina', kind_culture: 'Cultura', kind_qa: 'Perguntas', liveNow: 'Ao vivo', joinNow: 'Entrar agora', onlineEventNote: 'Evento on-line. Participe pelo app com áudio ou vídeo; você também pode só ouvir.', culturalEvents: 'Eventos virtuais', hostedFrom: 'De {country} · Em {lang}', goingCount: '{n} confirmados', going: 'Vou', saveSpot: 'Reservar vaga',
   spotSaved: 'Vaga reservada. Avisaremos 10 minutos antes.', spotReleased: 'Vaga liberada',
-  review: 'Revisão', reviewDone: 'Revisão concluída', reviewDoneBody: 'Você revisou {n} cartões. {again} voltam em alguns minutos.', backToPractice: 'Voltar à Prática',
+  quizChoose: 'Escolha a frase correta', quizOrder: 'Coloque as palavras em ordem', quizListen: 'Toque no que você ouve', replay: 'Ouvir de novo', check: 'Verificar', continueBtn: 'Continuar', feedbackRight: 'Correto!', feedbackWrong: 'Resposta correta:', inARow: '{n} seguidas!', quizDone: 'Sessão concluída!', quizAccuracy: 'Acertos', quizScore: '{right} de {total} corretas', review: 'Revisão', reviewDone: 'Revisão concluída', reviewDoneBody: 'Você revisou {n} cartões. {again} voltam em alguns minutos.', backToPractice: 'Voltar à Prática',
   cardXofY: 'Cartão {x} de {y}', showFront: 'Ver a frase', showAnswer: 'Ver resposta', fromForum: 'Do fórum', youWrote: 'Você escreveu',
   tapToReveal: 'Diga mentalmente e toque para conferir', correctVersion: 'Versão correta',
   grade_again: 'De novo', grade_hard: 'Difícil', grade_good: 'Bom', grade_easy: 'Fácil',
