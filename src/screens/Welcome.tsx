@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Navigate } from 'react-router-dom';
+import { sendEmailCode, signInWithGoogle, useAuth, verifyEmailCode } from '../auth';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { Flag } from '../components/ui';
@@ -29,17 +31,38 @@ const COLUMN_B: Tile[] = [
 
 export default function Welcome() {
   const t = useT();
-  const navigate = useNavigate();
-  const { setWelcomed, settings, setSettings, showToast } = useStore();
+  const { settings, setSettings, setWelcomed } = useStore();
+  const { session } = useAuth();
+  const [step, setStep] = useState<'start' | 'email' | 'code'>('start');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const start = () => {
-    setWelcomed();
-    navigate('/discover', { replace: true });
+  if (session) return <Navigate to="/discover" replace />;
+
+  const sendCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true); setError('');
+    const { error: err } = await sendEmailCode(email.trim());
+    setBusy(false);
+    if (err) setError(t('sendError'));
+    else { setCode(''); setStep('code'); }
   };
-  // Demo: real Apple/Google sign-in arrives with Supabase Auth; until then it enters with the sample account.
-  const social = (provider: string) => {
-    showToast(t('signInDemo', { provider }));
-    start();
+
+  const verify = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError('');
+    const { error: err } = await verifyEmailCode(email.trim(), code.trim());
+    setBusy(false);
+    if (err) setError(t('authError'));
+    else setWelcomed();
+  };
+
+  const google = async () => {
+    setError('');
+    const { error: err } = await signInWithGoogle();
+    if (err) setError(t('sendError'));
   };
 
   const tile = (x: Tile, key: string) => (
@@ -88,24 +111,48 @@ export default function Welcome() {
       <p style={{ marginTop: 8, fontSize: 15, lineHeight: '22px', color: 'var(--ink-2)' }}>{t('welcomeBody')}</p>
 
       <div className="stack gap-8" style={{ marginTop: 'auto', paddingTop: 18 }}>
-        {/* Sign in with Apple and Google follow each provider's button guidelines (black Apple button, white Google button with the G). */}
-        <button className="btn btn-block" style={{ height: 48, fontSize: 16, background: '#000000', color: '#FFFFFF' }} onClick={() => social('Apple')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ marginTop: -2 }}>
-            <path fill="#FFFFFF" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4 18.38 2.96 15.57 2.96 12.92c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z" />
-          </svg>
-          {t('continueApple')}
-        </button>
-        <button className="btn btn-outline btn-block" style={{ height: 48, fontSize: 16 }} onClick={() => social('Google')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
-          </svg>
-          {t('continueGoogle')}
-        </button>
-        <button className="btn btn-primary btn-block" style={{ height: 48, fontSize: 16 }} onClick={start}>{t('continuePhone')}</button>
-        <button className="btn btn-block" style={{ height: 40, fontSize: 15 }} onClick={start}>{t('haveAccount')}</button>
+        {step === 'start' && (
+          <>
+            {/* Google button follows Google's guidelines (white button with the G). Apple sign-in comes later: it needs an Apple developer account. */}
+            <button className="btn btn-outline btn-block" style={{ height: 48, fontSize: 16 }} onClick={google}>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+                <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
+              </svg>
+              {t('continueGoogle')}
+            </button>
+            <button className="btn btn-primary btn-block" style={{ height: 48, fontSize: 16 }} onClick={() => setStep('email')}>{t('continueEmail')}</button>
+          </>
+        )}
+
+        {step === 'email' && (
+          <form className="stack gap-8" onSubmit={sendCode}>
+            <label className="label" htmlFor="email">{t('emailLabel')}</label>
+            <input id="email" className="field" type="email" inputMode="email" autoComplete="email" required autoFocus
+              value={email} onChange={(e) => setEmail(e.target.value)} style={{ height: 48, fontSize: 16 }} />
+            <button className="btn btn-primary btn-block" style={{ height: 48, fontSize: 16 }} disabled={busy || !email.includes('@')}>{t('sendCode')}</button>
+            <button type="button" className="btn btn-block" style={{ height: 40, fontSize: 15 }} onClick={() => { setStep('start'); setError(''); }}>{t('back')}</button>
+          </form>
+        )}
+
+        {step === 'code' && (
+          <form className="stack gap-8" onSubmit={verify}>
+            <p className="small">{t('codeSentTo', { email: email.trim() })}</p>
+            <label className="label" htmlFor="code">{t('codeLabel')}</label>
+            <input id="code" className="field" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={10}
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              style={{ height: 48, fontSize: 20, letterSpacing: '0.3em', textAlign: 'center' }} />
+            <button className="btn btn-primary btn-block" style={{ height: 48, fontSize: 16 }} disabled={busy || code.length < 6}>{t('verifyCode')}</button>
+            <div className="row between">
+              <button type="button" className="btn btn-sm" onClick={() => { setStep('email'); setError(''); }}>{t('changeEmail')}</button>
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => sendCode()}>{t('resendCode')}</button>
+            </div>
+          </form>
+        )}
+
+        {error && <p role="alert" className="small" style={{ color: 'var(--error)', textAlign: 'center' }}>{error}</p>}
         <p className="meta" style={{ textAlign: 'center', fontSize: 12, lineHeight: '17px' }}>{t('welcomeFootnote')}</p>
       </div>
     </div>

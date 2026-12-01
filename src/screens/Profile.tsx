@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
+import { signOut, useAuth } from '../auth';
 import { useLocale, useT } from '../i18n';
 import { Avatar, Empty, Flag, Sheet, Switch, TopBar } from '../components/ui';
 import { Icon, VerifiedMark } from '../components/Icon';
@@ -358,7 +359,8 @@ export function Settings() {
         <p className="small">{t('safetyCenterBody')}</p>
 
         <div className="divider" style={{ margin: '24px 0 16px' }} />
-        <button className="btn btn-outline btn-block" onClick={() => navigate('/welcome')}>{t('showWelcome')}</button>
+        <SignedInAs />
+        <button className="btn btn-outline btn-block" onClick={async () => { await signOut(); navigate('/', { replace: true }); }}>{t('signOut')}</button>
         <button className="btn btn-block" style={{ marginTop: 8, color: 'var(--error)' }} onClick={() => setResetOpen(true)}>{t('resetDemo')}</button>
         <p className="meta" style={{ marginTop: 12, textAlign: 'center' }}>{t('demoNote')}</p>
       </div>
@@ -371,4 +373,11 @@ export function Settings() {
       </Sheet>
     </div>
   );
+}
+
+function SignedInAs() {
+  const t = useT();
+  const { session } = useAuth();
+  const email = session?.user.email;
+  return email ? <p className="meta" style={{ marginBottom: 8, textAlign: 'center' }}>{t('signedInAs', { email })}</p> : null;
 }
