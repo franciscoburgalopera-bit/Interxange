@@ -46,7 +46,7 @@ export default function Welcome() {
     setBusy(true); setError('');
     const { error: err } = await sendEmailCode(email.trim());
     setBusy(false);
-    if (err) setError(t('sendError'));
+    if (err) setError(`${t('sendError')} (${err.message})`);
     else { setCode(''); setStep('code'); }
   };
 
@@ -55,7 +55,7 @@ export default function Welcome() {
     setBusy(true); setError('');
     const { error: err } = await verifyEmailCode(email.trim(), code.trim());
     setBusy(false);
-    if (err) setError(t('authError'));
+    if (err) setError(`${t('authError')} (${err.message})`);
     else setWelcomed();
   };
 
