@@ -15,9 +15,9 @@ const PEOPLE: Record<Lang, { name: string; country: string }> = {
   fr: { name: 'Camille (prueba)', country: 'fr' },
 };
 
-/** Speaks the language I am learning and learns my native one, so it always shows up in Discover. */
-export function testPartner(me: User): User {
-  const lang: Lang = me.learning[0]?.lang ?? 'en';
+/** Speaks the language I am practising right now and learns my native one, so it always shows up in Discover. */
+export function testPartner(me: User, practising?: Lang): User {
+  const lang: Lang = practising && !me.native.includes(practising) ? practising : me.learning[0]?.lang ?? 'en';
   const p = PEOPLE[lang];
   return {
     id: TEST_PARTNER_ID,

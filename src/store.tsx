@@ -187,9 +187,9 @@ function useStoreValue(userId: string | null) {
   const user = useCallback((id: string): User => {
     if (id === 'me' || id === userId) return state.me;
     if (id === 'team') return TEAM;
-    if (userId && TEST_PARTNER_ENABLED && id === TEST_PARTNER_ID) return testPartner(state.me);
+    if (userId && TEST_PARTNER_ENABLED && id === TEST_PARTNER_ID) return testPartner(state.me, state.activeLang);
     return people.find((u) => u.id === id) ?? (userId ? UNKNOWN : USERS[0]);
-  }, [state.me, people, userId]);
+  }, [state.me, state.activeLang, people, userId]);
 
   const bumpChallenge = (s: Persisted, id: keyof Persisted['challenge']): Persisted => {
     const def = CHALLENGES.find((c) => c.id === id)!;
@@ -208,7 +208,7 @@ function useStoreValue(userId: string | null) {
   const simulateReply = (convId: string, partnerId: string, mine?: { text: string; lang?: Lang }) => {
     // TEMPORARY test partner: answers (and sometimes corrects) so the chat features can be tried.
     if (userId && partnerId === TEST_PARTNER_ID) {
-      const partner = testPartner(state.me);
+      const partner = testPartner(state.me, state.activeLang);
       const history = state.conversations.find((c) => c.id === convId)?.messages ?? [];
       const replies = testPartnerReplies(partner, history, mine ?? { text: '' });
       window.setTimeout(() => setTyping((t) => ({ ...t, [convId]: true })), 900);
@@ -454,7 +454,7 @@ function useStoreValue(userId: string | null) {
     votes: real ? forum?.myVotes ?? [] : state.votes,
     forumLoading: real && forum === null,
     onboarded, typing, toast, showToast, user,
-    users: real && TEST_PARTNER_ENABLED ? [testPartner(state.me), ...people] : people,
+    users: real && TEST_PARTNER_ENABLED ? [testPartner(state.me, state.activeLang), ...people] : people,
     rooms: real ? [] : ROOMS,
     events: real ? [] : EVENTS,
     visitors: real ? [] : VISITORS,
