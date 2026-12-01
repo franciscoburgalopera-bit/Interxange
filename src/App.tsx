@@ -1,5 +1,6 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
+import { useStore } from './store';
 import { TabBar, Toast } from './components/ui';
 import Welcome from './screens/Welcome';
 import Discover from './screens/Discover';
@@ -32,8 +33,18 @@ function Home() {
 /** Everything except the welcome screen needs a signed-in account. */
 function RequireAuth() {
   const { session, loading } = useAuth();
-  if (loading) return <div className="screen" />;
-  return session ? <Outlet /> : <Navigate to="/" replace />;
+  const { onboarded } = useStore();
+  if (loading || (session && onboarded === null)) return <div className="screen" />;
+  if (!session) return <Navigate to="/" replace />;
+  return onboarded ? <Outlet /> : <Navigate to="/onboarding" replace />;
+}
+
+function Onboarding() {
+  const { session } = useAuth();
+  const { onboarded } = useStore();
+  if (!session) return <Navigate to="/" replace />;
+  if (onboarded === null) return <div className="screen" />;
+  return onboarded ? <Navigate to="/discover" replace /> : <EditProfile onboarding />;
 }
 
 export default function App() {
@@ -43,6 +54,7 @@ export default function App() {
       <Routes location={location}>
         <Route path="/" element={<Home />} />
         <Route path="/welcome" element={<Welcome />} />
+        <Route path="/onboarding" element={<Onboarding />} />
         <Route element={<RequireAuth />}>
         <Route element={<TabsLayout />}>
           <Route path="/discover" element={<Discover />} />

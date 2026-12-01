@@ -71,7 +71,7 @@ export default function Profile() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}>
             <Stat n={String(me.stats.corrections)} label={t('correctionsGiven')} />
             <Stat n={String(me.stats.answers)} label={t('forumAnswers')} border />
-            <Stat n={`~${reply.n} ${reply.unit}`} label={t('typicalReply')} border />
+            <Stat n={me.replyMinutes > 0 ? `~${reply.n} ${reply.unit}` : '–'} label={t('typicalReply')} border />
           </div>
         </section>
 
@@ -102,7 +102,7 @@ const SLOTS = [
   { id: 'evening', from: 19, to: 21 },
 ] as const;
 
-export function EditProfile() {
+export function EditProfile({ onboarding = false }: { onboarding?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const s = useStore();
@@ -134,8 +134,9 @@ export function EditProfile() {
     setLearning(learning.some((x) => x.lang === l) ? learning.map((x) => (x.lang === l ? { ...x, level } : x)) : [...learning, { lang: l, level }]);
   };
 
-  const save = () => {
-    s.updateMe({
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    const patch = {
       name: name.trim() || s.me.name,
       country,
       native,
@@ -143,7 +144,17 @@ export function EditProfile() {
       prompts: PROMPT_KEYS.filter((k) => prompts[k].trim()).map((k) => ({ key: k, answer: prompts[k].trim() })),
       interests,
       availability: slots.sort((a, b) => a.day - b.day || a.from - b.from),
-    });
+    };
+    if (onboarding) {
+      if (!name.trim() || !country) { s.showToast(t('profileRequired')); return; }
+      setSaving(true);
+      const err = await s.completeOnboarding(patch);
+      setSaving(false);
+      if (err) { s.showToast(err); return; }
+      navigate('/discover', { replace: true });
+      return;
+    }
+    s.updateMe(patch);
     if (!learning.some((l) => l.lang === s.activeLang)) s.setActiveLang(learning[0].lang);
     s.showToast(t('profileSaved'));
     navigate('/profile');
@@ -151,10 +162,15 @@ export function EditProfile() {
 
   return (
     <div className="screen">
-      <TopBar title={t('editProfile')} actions={<button className="btn btn-ghost" onClick={save}>{t('saveChanges')}</button>} />
+      <TopBar
+        back={onboarding ? false : undefined}
+        title={onboarding ? t('createProfile') : t('editProfile')}
+        actions={<button className="btn btn-ghost" onClick={save} disabled={saving}>{onboarding ? t('createProfileDone') : t('saveChanges')}</button>}
+      />
       <div className="scroll pad" style={{ paddingTop: 16, paddingBottom: 32 }}>
+        {onboarding && <p className="small" style={{ marginBottom: 16 }}>{t('createProfileIntro')}</p>}
         <div className="row gap-12">
-          <Avatar user={{ ...s.me, country }} size={72} />
+          <Avatar user={{ ...s.me, country }} size={72} flag={!!country} />
           <button className="btn btn-outline btn-sm" onClick={() => s.showToast(t('photoUploadLater'))}><Icon name="camera" size={18} />{t('changePhoto')}</button>
         </div>
 
@@ -163,8 +179,9 @@ export function EditProfile() {
 
         <label htmlFor="country" className="field-label" style={{ marginTop: 14 }}>{t('flagOnAvatar')}</label>
         <div className="row gap-10">
-          <Flag code={country} size={28} />
+          {country && <Flag code={country} size={28} />}
           <select id="country" className="field grow" value={country} onChange={(e) => setCountry(e.target.value)}>
+            {!country && <option value="" disabled>{t('chooseCountry')}</option>}
             {ALL_COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, locale)}</option>)}
           </select>
         </div>

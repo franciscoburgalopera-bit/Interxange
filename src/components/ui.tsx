@@ -92,14 +92,16 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
   return host ? createPortal(content, host) : content;
 }
 
-export function TopBar({ title, subtitle, actions, back }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string | number }) {
+export function TopBar({ title, subtitle, actions, back }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string | number | false }) {
   const navigate = useNavigate();
   const t = useT();
   return (
     <header className="topbar">
-      <button className="icon-btn" aria-label={t('back')} onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}>
-        <Icon name="back" size={22} stroke={1.8} />
-      </button>
+      {back !== false && (
+        <button className="icon-btn" aria-label={t('back')} onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}>
+          <Icon name="back" size={22} stroke={1.8} />
+        </button>
+      )}
       <div className="grow">
         {typeof title === 'string' ? <h1 className="topbar-title ellipsis">{title}</h1> : title}
         {subtitle && <p className="meta">{subtitle}</p>}

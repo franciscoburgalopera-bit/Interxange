@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
 import type { Card, Conversation, Lang, Level, Message, Question, UiLang, User } from './data/types';
 import { haptic } from './lib';
+import { useAuth } from './auth';
+import { blankMe, fetchProfile, saveProfile } from './lib/profile';
 
 export interface Filters {
   countries: string[];
@@ -46,7 +48,8 @@ interface Persisted {
   welcomed: boolean;
 }
 
-const KEY = 'interxange-state-v1';
+const BASE_KEY = 'interxange-state-v1';
+const keyFor = (userId: string | null) => (userId ? `${BASE_KEY}:${userId}` : BASE_KEY);
 
 function detectLang(): UiLang {
   const full = navigator.language || 'en';
@@ -55,44 +58,52 @@ function detectLang(): UiLang {
   return (['en', 'pt', 'fr'] as const).includes(l as 'en') ? (l as Lang) : 'en';
 }
 
-function initialState(): Persisted {
+function initialState(userId: string | null = null): Persisted {
+  // A signed-in account starts clean; only the signed-out preview keeps the sample person.
+  const uiLang = detectLang();
+  const me = userId ? blankMe(uiLang) : ME;
   return {
     v: 1,
-    me: ME,
-    activeLang: ME.learning[0].lang,
+    me,
+    activeLang: me.learning[0].lang,
     settings: {
-      uiLang: detectLang(), accent: '#0071E3', hideVisits: false, showAge: false, showLocalTime: false,
+      uiLang, accent: '#0071E3', hideVisits: false, showAge: false, showLocalTime: false,
       verifiedOnly: false, contactVerifiedOnly: false, contactLearnersOnly: true, ageMin: 18, ageMax: 99,
       quietHours: true, notifications: true,
     },
     filters: { countries: [], onlineOnly: false, minLevel: 'any', sharedInterests: false },
-    conversations: SEED_CONVERSATIONS,
+    conversations: userId ? [] : SEED_CONVERSATIONS,
     questions: SEED_QUESTIONS,
-    cards: SEED_CARDS,
+    cards: userId ? [] : SEED_CARDS,
     saved: [],
     rsvps: [],
     votes: [],
     blocked: [],
     reported: [],
-    challenge: { voiceNote: 0, correct: 1, call: 1 },
-    celebrated: ['call'],
-    xp: 260,
-    streak: 12,
+    challenge: userId ? { voiceNote: 0, correct: 0, call: 0 } : { voiceNote: 0, correct: 1, call: 1 },
+    celebrated: userId ? [] : ['call'],
+    xp: userId ? 0 : 260,
+    streak: userId ? 0 : 12,
     welcomed: false,
   };
 }
 
-function load(): Persisted {
+function load(userId: string | null): Persisted {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return initialState();
+    const raw = localStorage.getItem(keyFor(userId));
+    if (!raw) {
+      // Carry the language picked on the welcome screen into a new account.
+      const fresh = initialState(userId);
+      try { const anon = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); if (anon?.settings?.uiLang) { fresh.settings.uiLang = anon.settings.uiLang; if (userId) { fresh.me = blankMe(anon.settings.uiLang); fresh.activeLang = fresh.me.learning[0].lang; } } } catch { /* ignore */ }
+      return fresh;
+    }
     const parsed = JSON.parse(raw) as Persisted;
-    if (parsed.v !== 1) return initialState();
+    if (parsed.v !== 1) return initialState(userId);
     const palette = ['#0071E3', '#5856D6', '#8944AB', '#D30F45', '#C93400', '#248A3D'];
     if (parsed.settings && !palette.includes(parsed.settings.accent)) parsed.settings.accent = '#0071E3';
-    return { ...initialState(), ...parsed };
+    return { ...initialState(userId), ...parsed };
   } catch {
-    return initialState();
+    return initialState(userId);
   }
 }
 
@@ -104,8 +115,10 @@ export const CHALLENGES = [
   { id: 'call' as const, target: 1, points: 80 },
 ];
 
-function useStoreValue() {
-  const [state, setState] = useState<Persisted>(load);
+function useStoreValue(userId: string | null) {
+  const [state, setState] = useState<Persisted>(() => load(userId));
+  // null while the account's profile is loading; always ready for the signed-out preview.
+  const [onboarded, setOnboarded] = useState<boolean | null>(userId ? null : true);
   const [typing, setTyping] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -120,8 +133,20 @@ function useStoreValue() {
         messages: c.messages.map((m) => (m.voice?.url ? { ...m, voice: { ...m.voice, url: undefined } } : m)),
       })),
     };
-    localStorage.setItem(KEY, JSON.stringify(clean));
-  }, [state]);
+    localStorage.setItem(keyFor(userId), JSON.stringify(clean));
+  }, [state, userId]);
+
+  // The account's profile lives in Supabase; the server copy wins over the local one.
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    fetchProfile(userId, load(userId).me).then((res) => {
+      if (!alive) return;
+      if (res) { setState((s) => ({ ...s, me: res.me })); setOnboarded(res.onboarded); }
+      else setOnboarded(false);
+    });
+    return () => { alive = false; };
+  }, [userId]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', state.settings.accent);
@@ -172,7 +197,21 @@ function useStoreValue() {
     setFilters: (patch: Partial<Filters>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } })),
     resetFilters: () => update((s) => ({ ...s, filters: initialState().filters })),
     setActiveLang: (lang: Lang) => update((s) => ({ ...s, activeLang: lang })),
-    updateMe: (patch: Partial<User>) => update((s) => ({ ...s, me: { ...s.me, ...patch } })),
+    updateMe: (patch: Partial<User>) => update((s) => {
+      const me = { ...s.me, ...patch };
+      if (userId) saveProfile(userId, me, onboarded ?? false).then(({ error }) => { if (error) showToast(error.message); });
+      return { ...s, me };
+    }),
+    /** First save of the profile: stores it and opens the app. */
+    completeOnboarding: async (patch: Partial<User>) => {
+      const me = { ...state.me, ...patch };
+      if (!userId) return 'not signed in';
+      const { error } = await saveProfile(userId, me, true);
+      if (error) return error.message;
+      setState((s) => ({ ...s, me, activeLang: me.learning[0].lang }));
+      setOnboarded(true);
+      return null;
+    },
     toggleSaved: (id: string) => {
       haptic();
       update((s) => ({ ...s, saved: s.saved.includes(id) ? s.saved.filter((x) => x !== id) : [...s.saved, id] }));
@@ -312,12 +351,12 @@ function useStoreValue() {
     unblock: (userId: string) => update((s) => ({ ...s, blocked: s.blocked.filter((b) => b !== userId) })),
     report: (userId: string) => update((s) => ({ ...s, reported: [...s.reported, userId] })),
     resetDemo: () => {
-      localStorage.removeItem(KEY);
-      setState(initialState());
+      localStorage.removeItem(keyFor(userId));
+      setState((s) => ({ ...initialState(userId), me: userId ? s.me : ME }));
     },
   };
 
-  return { ...state, typing, toast, showToast, user, users: USERS, rooms: ROOMS, events: EVENTS, visitors: VISITORS, ...actions };
+  return { ...state, onboarded, typing, toast, showToast, user, users: USERS, rooms: ROOMS, events: EVENTS, visitors: VISITORS, ...actions };
 }
 
 function hexToRgb(hex: string) {
@@ -337,9 +376,17 @@ function mix(hex: string, whiteRatio: number) {
 type Store = ReturnType<typeof useStoreValue>;
 const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const value = useStoreValue();
+function StoreForUser({ userId, children }: { userId: string | null; children: ReactNode }) {
+  const value = useStoreValue(userId);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+/** Each account gets its own state; switching accounts remounts the store. */
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) return null;
+  const userId = session?.user.id ?? null;
+  return <StoreForUser key={userId ?? 'signed-out'} userId={userId}>{children}</StoreForUser>;
 }
 
 export function useStore() {

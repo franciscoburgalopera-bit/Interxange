@@ -8,6 +8,7 @@ export const pt: Dict = {
   continueApple: 'Continuar com Apple', continueGoogle: 'Continuar com Google', signInDemo: 'Acesso de teste. O login com {provider} será conectado ao configurar o Supabase.', continuePhone: 'Continuar com número de telefone', haveAccount: 'Já tenho uma conta',
   welcomeFootnote: 'Só para intercâmbio de idiomas, não para paquera.',
   continueEmail: 'Continuar com e-mail', emailLabel: 'E-mail', sendCode: 'Enviar código', codeSentTo: 'Enviamos um e-mail para {email}. Digite aqui o código de 6 dígitos ou abra o link do e-mail neste dispositivo. Pode levar um minuto para chegar.', codeLabel: 'Código', verifyCode: 'Entrar', changeEmail: 'Usar outro e-mail', resendCode: 'Enviar um novo código', authError: 'Não funcionou. Confira o código e tente de novo.', sendError: 'Não conseguimos enviar o código. Espere um minuto e tente de novo.', signOut: 'Sair', signedInAs: 'Conectado como {email}',
+  createProfile: 'Crie seu perfil', createProfileDone: 'Pronto', createProfileIntro: 'Conte às pessoas quem você é e quais idiomas troca. Você pode mudar tudo depois.', profileRequired: 'Adicione seu nome e país para continuar.', chooseCountry: 'Escolha seu país',
   appLanguage: 'Idioma do app',
   teaches_es: 'Ensina espanhol', teaches_en: 'Ensina inglês', teaches_pt: 'Ensina português', teaches_fr: 'Ensina francês',
   filters: 'Filtros', discoverViews: 'Vistas de Descobrir', forYou: 'Para você', onlineNow: 'Online agora', yourEvenings: 'Suas noites', newPeople: 'Novos',
