@@ -135,6 +135,7 @@ export function EditProfile({ onboarding = false }: { onboarding?: boolean }) {
   };
 
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const save = async () => {
     const patch = {
       name: name.trim() || s.me.name,
@@ -171,7 +172,18 @@ export function EditProfile({ onboarding = false }: { onboarding?: boolean }) {
         {onboarding && <p className="small" style={{ marginBottom: 16 }}>{t('createProfileIntro')}</p>}
         <div className="row gap-12">
           <Avatar user={{ ...s.me, country }} size={72} flag={!!country} />
-          <button className="btn btn-outline btn-sm" onClick={() => s.showToast(t('photoUploadLater'))}><Icon name="camera" size={18} />{t('changePhoto')}</button>
+          <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }} aria-busy={uploading}>
+            <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              setUploading(true);
+              const err = await s.uploadPhoto(file);
+              setUploading(false);
+              s.showToast(err ? t('photoUploadFailed') : t('photoUpdated'));
+            }} />
+            <Icon name="camera" size={18} />{uploading ? t('photoUploading') : t('changePhoto')}
+          </label>
         </div>
 
         <label htmlFor="name" className="field-label" style={{ marginTop: 20 }}>{t('name')}</label>
@@ -318,7 +330,6 @@ export function Settings() {
   const t = useT();
   const s = useStore();
   const navigate = useNavigate();
-  const [resetOpen, setResetOpen] = useState(false);
   const st = s.settings;
   return (
     <div className="screen">
@@ -378,16 +389,7 @@ export function Settings() {
         <div className="divider" style={{ margin: '24px 0 16px' }} />
         <SignedInAs />
         <button className="btn btn-outline btn-block" onClick={async () => { await signOut(); navigate('/', { replace: true }); }}>{t('signOut')}</button>
-        <button className="btn btn-block" style={{ marginTop: 8, color: 'var(--error)' }} onClick={() => setResetOpen(true)}>{t('resetDemo')}</button>
-        <p className="meta" style={{ marginTop: 12, textAlign: 'center' }}>{t('demoNote')}</p>
       </div>
-      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} title={t('resetDemo')}>
-        <p className="small">{t('resetDemoBody')}</p>
-        <div className="row gap-8" style={{ marginTop: 16 }}>
-          <button className="btn btn-outline grow" onClick={() => setResetOpen(false)}>{t('cancel')}</button>
-          <button className="btn grow" style={{ background: 'var(--error)', color: '#FFFFFF' }} onClick={() => { s.resetDemo(); setResetOpen(false); navigate('/'); }}>{t('reset')}</button>
-        </div>
-      </Sheet>
     </div>
   );
 }

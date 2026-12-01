@@ -13,6 +13,9 @@ export const en = {
   noEventsYet: 'No events scheduled yet. They will appear here when the first ones are announced.',
   noPeopleYetTitle: 'Nobody who speaks {lang} has joined yet', noPeopleYetBody: 'Interxange is just starting. New people appear here as soon as they create their profile. Meanwhile, ask or answer something in the Forum.',
   convNotebook: 'Conversation notebook', pinnedCount: '{n} pinned', pin: 'Pin', pinnedShort: 'Pinned', pinSaved: 'Pinned to the conversation notebook', pinTitle: 'Pin to the notebook', pinFrom: 'Said by {name}', voiceNoteSeconds: 'Voice note · {n} s', pinKind: 'Type', pinKind_expression: 'Expression', pinKind_culture: 'Cultural note', pinKind_word: 'Key word', pinKindPlural_expression: 'Expressions', pinKindPlural_culture: 'Culture', pinKindPlural_word: 'Words', pinWhat: 'What do you want to keep?', pinWhatHint: 'The expression, word or idea', pinNote: 'What it means (optional)', pinNoteHint: 'A short explanation in your own words', pinAlsoReview: 'Add to review too', pinAlsoReviewHint: 'It will come up in your notebook review', convNotebookIntro: 'Expressions, cultural notes and words from your chats with {name}, with the sentence where they came up.', all: 'All', noPinsTitle: 'Nothing pinned yet', noPinsBody: 'Tap a message and choose Pin to keep an expression with the sentence where it came up.', pinnedByYou: 'Pinned by you', pinnedByName: 'Pinned by {name}', seeInChat: 'See in chat', unpin: 'Remove from notebook', unpinned: 'Removed from the notebook',
+  searchWiktionary: 'Search in Wiktionary', searchWikipedia: 'Search in Wikipedia',
+  roomsComingSoon: 'Voice rooms by level are coming soon. Meanwhile, practise one-to-one from Discover.',
+  photoUpdated: 'Photo updated', photoUploading: 'Uploading…', photoUploadFailed: 'The photo could not be uploaded. Try another one.',
   appLanguage: 'App language',
   teaches_es: 'Teaches Spanish', teaches_en: 'Teaches English', teaches_pt: 'Teaches Portuguese', teaches_fr: 'Teaches French',
   // Discover
@@ -84,7 +87,7 @@ export const en = {
   cancel: 'Cancel', sendVoiceNote: 'Send voice note', help: 'Help', recordVoiceNote: 'Record a voice note',
   replyHelp: 'Reply help', replyHelpHint: 'Ideas in {lang} at your level ({level}). Tap one to edit it; nothing is sent for you.',
   howDoISay: 'How do I say it in {lang}?', howDoISayPlaceholder: 'Type a word in English, e.g. “fed up”', use: 'Use',
-  glossaryMiss: 'Not in the offline glossary yet. Gemini will answer this once connected.',
+  glossaryMiss: 'Not in the offline glossary yet.',
   aiIdea1: 'Thanks for the correction! Can you give me another example?', aiIdea2: 'What do you usually do on weekends, {name}?', aiIdea3: 'Can we have a call this week? Half and half.',
   correctMessage: 'Correct this message', preview: 'Preview', editTheMessage: 'Edit the message', whyOptional: 'Why? (optional)',
   whyPlaceholder: 'A short tip, e.g. “after si we use the subjunctive”', sendCorrection: 'Send correction', correctionSent: 'Correction sent',

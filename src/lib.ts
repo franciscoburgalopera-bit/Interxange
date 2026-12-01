@@ -157,3 +157,12 @@ export function haptic(ms = 10) {
     /* not supported */
   }
 }
+/** Free look-ups that open in a new tab: Google Translate, Wiktionary and Wikipedia. */
+const base = (lang: string) => lang.slice(0, 2);
+export const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+export const translateUrl = (text: string, from: string, to: string) =>
+  `https://translate.google.com/?sl=${base(from)}&tl=${base(to)}&text=${encodeURIComponent(text)}&op=translate`;
+export const wiktionaryUrl = (term: string, uiLang: string) =>
+  `https://${base(uiLang)}.wiktionary.org/w/index.php?search=${encodeURIComponent(term)}`;
+export const wikipediaUrl = (term: string, uiLang: string) =>
+  `https://${base(uiLang)}.wikipedia.org/w/index.php?search=${encodeURIComponent(term)}`;

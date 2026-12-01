@@ -21,12 +21,15 @@ The owner talks to Claude in Spanish and is not a developer: explain steps simpl
 ## App state (`src/store.tsx`)
 - One store per account (remounted on sign-in/out), saved in localStorage under `interxange-state-v1:<user id>`.
 - Signed-in accounts start clean. Own profile is loaded from / saved to `profiles` (`src/lib/profile.ts`); first sign-in goes to `/onboarding` (EditProfile in onboarding mode).
-- Real data: people in Discover/profiles (`fetchPeople`) and the whole Forum (`src/lib/community.ts`).
+- Real data: people in Discover/profiles (`fetchPeople`), the whole Forum (`src/lib/community.ts`) and profile photos (`src/lib/photo.ts`, shrunk to 800 px JPEG, uploaded to `avatars/<user id>/`).
+- No AI yet (Gemini postponed by the owner): translation opens Google Translate, look-ups open Wiktionary/Wikipedia (`translateUrl`, `wiktionaryUrl`, `wikipediaUrl` in `src/lib.ts`). Do not show text that promises AI.
+- Conversation notebook: tap a message → Pin (expression / cultural note / key word) with the sentence it came from; stored per conversation in local state (`Conversation.pins`), to be shared once chat is real.
+- Hidden until ready: Google sign-in button, voice rooms ("coming soon"), demo reset.
+- Design: warm beige page `--bg` #F7F2EA, soft-white `--paper` for cards/sheets/fields; keep text contrast ≥ 4.5:1 on beige.
 - Still local or sample-only: chats (no Realtime yet, and no canned replies for real people), voice rooms, events, visitors, flashcards, challenges. Sample people in `src/data/seed.ts` are only used when signed out.
 
 ## Next steps (agreed order)
-1. Profile photo upload to the `avatars` bucket.
-2. Real 1:1 chat with Supabase Realtime (tables already exist).
-3. Safety basics before inviting anyone: report/block wired to Supabase, contact-detail masking server-side.
-4. Own domain + verify it in Resend so other people can sign up; then a small beta.
-5. Gemini for translation and correction explanations.
+1. Real 1:1 chat with Supabase Realtime (tables already exist); make pins and corrections shared.
+2. Safety basics before inviting anyone: report/block wired to Supabase, contact-detail masking server-side.
+3. Own domain + verify it in Resend so other people can sign up; then a small beta.
+4. Later ideas from the owner: quick no-pressure level check (result as a range, not official), level insights from real conversations, saving short call audio with both people's consent, AI (any provider) only if testers miss it.

@@ -4,6 +4,7 @@ import type { Card, Conversation, Lang, Level, Message, Pin, Question, UiLang, U
 import { haptic } from './lib';
 import { useAuth } from './auth';
 import { blankMe, fetchProfile, saveProfile } from './lib/profile';
+import { uploadAvatar } from './lib/photo';
 import { TEAM, UNKNOWN, fetchForum, fetchPeople, postAnswer, postQuestion, setVote } from './lib/community';
 
 export interface Filters {
@@ -221,6 +222,14 @@ function useStoreValue(userId: string | null) {
       if (userId) saveProfile(userId, me, onboarded ?? false).then(({ error }) => { if (error) showToast(error.message); });
       return { ...s, me };
     }),
+    /** Uploads a new profile photo and saves it on the profile. Returns an error message, or null. */
+    uploadPhoto: async (file: File): Promise<string | null> => {
+      if (!userId) return 'not signed in';
+      const { url, error } = await uploadAvatar(userId, file);
+      if (error || !url) return error ?? 'upload';
+      actions.updateMe({ photo: url });
+      return null;
+    },
     /** First save of the profile: stores it and opens the app. */
     completeOnboarding: async (patch: Partial<User>) => {
       const me = { ...state.me, ...patch };

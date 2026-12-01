@@ -124,6 +124,12 @@ export default function Practice() {
           })}
         </ul>
 
+        {s.rooms.length === 0 ? (
+          <>
+            <h2 className="section-title pad row gap-10" style={{ margin: '28px 0 8px' }}><SectionIcon icon="mic" color="var(--green)" />{t('voiceRooms')}</h2>
+            <p className="small pad">{t('roomsComingSoon')}</p>
+          </>
+        ) : (<>
         <div className="row between pad" style={{ marginTop: 28, alignItems: 'baseline' }}>
           <h2 className="section-title row gap-10" style={{ alignSelf: 'center' }}><SectionIcon icon="mic" color="var(--green)" />{t('voiceRooms')}</h2>
           <p className="meta num">{t('liveIn', { n: s.rooms.filter((r) => r.lang === s.activeLang).length, lang: langName(s.activeLang, locale) })}</p>
@@ -153,6 +159,7 @@ export default function Practice() {
           ))}
         </ul>
         <p className="meta pad" style={{ marginTop: 10 }}>{t(`bandNote_${band}`)}</p>
+        </>)}
 
         <h2 className="section-title pad row gap-10" style={{ margin: '28px 0 12px' }}><SectionIcon icon="calendar" color="var(--pink)" />{t('culturalEvents')}</h2>
         {events.length === 0 && <p className="small pad" style={{ paddingBottom: 28 }}>{t('noEventsYet')}</p>}

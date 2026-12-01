@@ -5,7 +5,7 @@ import { tIn, useLocale, useT } from '../i18n';
 import { Avatar, Empty, ExchangeMeter, Sheet, Switch } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { ReportSheet } from '../components/sheets';
-import { clock, dayLabel, diffWords, guessLang, langLabel, langName, maskContacts, speak } from '../lib';
+import { clock, dayLabel, diffWords, guessLang, langLabel, langName, maskContacts, openExternal, speak, translateUrl, wikipediaUrl, wiktionaryUrl } from '../lib';
 import { balance, isSeen, Receipt } from './Messages';
 import type { Lang, Message, Pin, PinKind, User } from '../data/types';
 
@@ -189,9 +189,9 @@ export default function Chat() {
           <>
             <CorrectionDiff original={explain.correction.original} corrected={explain.correction.corrected} />
             <p className="body" style={{ marginTop: 12 }}>{explain.correction.note}</p>
-            <div className="card" style={{ marginTop: 14, background: 'var(--surface)', borderColor: 'transparent' }}>
-              <p className="label" style={{ marginBottom: 4 }}>{t('aiExplainLabel')}</p>
-              <p className="small">{t('aiExplainPending')}</p>
+            <div className="row gap-8" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+              <button className="chip" onClick={() => openExternal(wiktionaryUrl(explain.correction!.corrected, s.settings.uiLang))}><Icon name="search" size={16} />{t('searchWiktionary')}</button>
+              <button className="chip" onClick={() => openExternal(translateUrl(explain.correction!.corrected, target, s.settings.uiLang))}><Icon name="translate" size={16} />{t('translate')}</button>
             </div>
             <button className="btn btn-outline btn-block" style={{ marginTop: 14 }} onClick={() => { setDraft(tIn(target, 'askFollowUp', { text: explain.correction!.corrected })); setExplain(null); }}>
               {t('askName', { name: user.name.split(' ')[0] })}
@@ -290,10 +290,10 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, on
       )}
       {open && m.kind === 'text' && (
         <div className="tools-in" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
-          {!mine && (
+          {!mine && translation && (
             <p className="small" style={{ padding: '8px 12px', border: '1px solid var(--line)', borderRadius: 8, width: '100%' }}>
               <span className="label" style={{ display: 'block', marginBottom: 2 }}>{t('translation')}</span>
-              {translation ?? t('translationPending')}
+              {translation}
             </p>
           )}
           <div className="row" style={{ gap: 2, marginTop: 4, flexWrap: 'wrap' }}>
@@ -303,6 +303,11 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, on
             <button className="btn-tool" aria-pressed={pinned} onClick={onPin}>
               <span className="row gap-4"><Icon name="bookmark" size={14} stroke={1.8} />{pinned ? t('pinnedShort') : t('pin')}</span>
             </button>
+            {!mine && !translation && (
+              <button className="btn-tool" onClick={() => openExternal(translateUrl(m.text ?? '', textLang, s.settings.uiLang))}>
+                <span className="row gap-4"><Icon name="translate" size={14} />{t('translate')}</span>
+              </button>
+            )}
             {!mine && <button className="btn-tool" style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={onCorrect}>{t('correct')}</button>}
             {!mine && (
               <button className="btn-tool" onClick={() => {
@@ -509,7 +514,10 @@ function AiSheet({ open, onClose, target, user, onPick }: { open: boolean; onClo
               <button className="btn btn-ghost btn-sm" onClick={() => onPick(hit[1][target]!)}>{t('use')}</button>
             </div>
           ) : (
-            <p className="small">{t('glossaryMiss')}</p>
+            <div className="row between gap-8">
+              <p className="small">{t('glossaryMiss')}</p>
+              <button className="btn btn-ghost btn-sm" style={{ flex: 'none' }} onClick={() => openExternal(translateUrl(word.trim(), me.native[0] ?? 'en', target))}>{t('translate')}</button>
+            </div>
           )}
         </div>
       )}
@@ -704,6 +712,7 @@ function ConvNotebook({ open, onClose, pins, convId, user, messages }: { open: b
               <div className="row between" style={{ marginTop: 6 }}>
                 <span className="meta num ellipsis" style={{ minWidth: 0 }}>{t(p.by === 'me' ? 'pinnedByYou' : 'pinnedByName', { name: first })} · {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(p.at)}</span>
                 <span className="row" style={{ gap: 0, flex: 'none' }}>
+                  <button className="icon-btn" aria-label={t(p.kind === 'culture' ? 'searchWikipedia' : 'searchWiktionary')} onClick={() => openExternal(p.kind === 'culture' ? wikipediaUrl(p.text, s.settings.uiLang) : wiktionaryUrl(p.text, s.settings.uiLang))}><Icon name="search" size={18} /></button>
                   <button className="icon-btn" aria-label={t('listen')} onClick={() => listen(p)}><Icon name={p.voice ? 'play' : 'speaker'} size={18} /></button>
                   {messages.some((m) => m.id === p.messageId) && <button className="btn-tool" style={{ whiteSpace: 'nowrap' }} onClick={() => goTo(p)}>{t('seeInChat')}</button>}
                   <button className="icon-btn" aria-label={t('unpin')} onClick={() => { s.unpin(convId, p.id); s.showToast(t('unpinned')); }}><Icon name="trash" size={18} /></button>
