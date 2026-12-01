@@ -7,7 +7,7 @@ export const en = {
   welcomeBody: 'Practice with native speakers who are learning your language. Chat, correct each other and call. Free, with no ads.',
   continueApple: 'Continue with Apple', continueGoogle: 'Continue with Google', signInDemo: 'Demo sign-in. {provider} sign-in connects once Supabase is set up.', continuePhone: 'Continue with phone number', haveAccount: 'I already have an account',
   welcomeFootnote: 'For language exchange only, not dating.',
-  continueEmail: 'Continue with email', emailLabel: 'Email', sendCode: 'Send code', codeSentTo: 'We sent a 6-digit code to {email}. It can take a minute to arrive.', codeLabel: 'Code', verifyCode: 'Sign in', changeEmail: 'Use a different email', resendCode: 'Send a new code', authError: 'That didn’t work. Check the code and try again.', sendError: 'We couldn’t send the code. Wait a minute and try again.', signOut: 'Sign out', signedInAs: 'Signed in as {email}',
+  continueEmail: 'Continue with email', emailLabel: 'Email', sendCode: 'Send code', codeSentTo: 'We sent an email to {email}. Type the 6-digit code here, or open the link in the email on this device. It can take a minute to arrive.', codeLabel: 'Code', verifyCode: 'Sign in', changeEmail: 'Use a different email', resendCode: 'Send a new code', authError: 'That didn’t work. Check the code and try again.', sendError: 'We couldn’t send the code. Wait a minute and try again.', signOut: 'Sign out', signedInAs: 'Signed in as {email}',
   appLanguage: 'App language',
   teaches_es: 'Teaches Spanish', teaches_en: 'Teaches English', teaches_pt: 'Teaches Portuguese', teaches_fr: 'Teaches French',
   // Discover

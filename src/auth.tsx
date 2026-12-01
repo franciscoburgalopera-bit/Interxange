@@ -25,7 +25,7 @@ export const signInWithGoogle = () =>
 
 /** Sends a 6-digit code (and creates the account the first time). */
 export const sendEmailCode = (email: string) =>
-  supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } });
 
 export const verifyEmailCode = (email: string, token: string) =>
   supabase.auth.verifyOtp({ email, token, type: 'email' });
