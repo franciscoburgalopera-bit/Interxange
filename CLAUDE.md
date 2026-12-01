@@ -24,6 +24,8 @@ The owner talks to Claude in Spanish and is not a developer: explain steps simpl
 - Real data: people in Discover/profiles (`fetchPeople`), the whole Forum (`src/lib/community.ts`) and profile photos (`src/lib/photo.ts`, shrunk to 800 px JPEG, uploaded to `avatars/<user id>/`).
 - No AI yet (Gemini postponed by the owner): translation opens Google Translate, look-ups open Wiktionary/Wikipedia (`translateUrl`, `wiktionaryUrl`, `wikipediaUrl` in `src/lib.ts`). Do not show text that promises AI.
 - Conversation notebook: tap a message → Pin (expression / cultural note / key word) with the sentence it came from; stored per conversation in local state (`Conversation.pins`), to be shared once chat is real.
+- Level check (`/practice/level`, `src/screens/Level.tsx`, questions in `src/data/levelTest.ts`): unofficial, 3 sentences per level A1–C1 per language, goes up while 2 of 3 are right; shows a range plus Mastered / To review / To learn topics; can add misses to review and set the profile level. Results kept in local state (`levelChecks`). The owner accepts it is approximate for now.
+- Pin is one tap (whole sentence as an expression); the toast's Edit opens the pin editor.
 - Hidden until ready: Google sign-in button, voice rooms ("coming soon"), demo reset.
 - Design: warm beige page `--bg` #F7F2EA, soft-white `--paper` for cards/sheets/fields; keep text contrast ≥ 4.5:1 on beige.
 - Still local or sample-only: chats (no Realtime yet, and no canned replies for real people), voice rooms, events, visitors, flashcards, challenges. Sample people in `src/data/seed.ts` are only used when signed out.
@@ -32,4 +34,4 @@ The owner talks to Claude in Spanish and is not a developer: explain steps simpl
 1. Real 1:1 chat with Supabase Realtime (tables already exist); make pins and corrections shared.
 2. Safety basics before inviting anyone: report/block wired to Supabase, contact-detail masking server-side.
 3. Own domain + verify it in Resend so other people can sign up; then a small beta.
-4. Later ideas from the owner: quick no-pressure level check (result as a range, not official), level insights from real conversations, saving short call audio with both people's consent, AI (any provider) only if testers miss it.
+4. Later ideas from the owner: improve the level check (more questions, listening), level insights from real conversations, saving short call audio with both people's consent, AI (any provider) only if testers miss it.

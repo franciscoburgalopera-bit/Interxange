@@ -11,6 +11,7 @@ import Call from './screens/Call';
 import Forum, { Ask, QuestionView } from './screens/Forum';
 import Practice, { EventView, Notebook, RoomView } from './screens/Practice';
 import Review from './screens/Quiz';
+import { LevelCheck, LevelHome } from './screens/Level';
 import Profile, { EditProfile, Settings, Visitors } from './screens/Profile';
 
 function TabsLayout() {
@@ -71,6 +72,8 @@ export default function App() {
         <Route path="/forum/ask" element={<Ask />} />
         <Route path="/practice/review" element={<Review />} />
         <Route path="/practice/notebook" element={<Notebook />} />
+        <Route path="/practice/level" element={<LevelHome />} />
+        <Route path="/practice/level/:lang" element={<LevelCheck />} />
         <Route path="/practice/room/:id" element={<RoomView />} />
         <Route path="/practice/live/:id" element={<RoomView fromEvent />} />
         <Route path="/practice/event/:id" element={<EventView />} />

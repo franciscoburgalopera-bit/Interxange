@@ -141,7 +141,10 @@ export function Toast() {
   return (
     <div className="toast" role="status">
       <Icon name="check" size={18} stroke={2} />
-      {toast}
+      <span className="grow">{toast.msg}</span>
+      {toast.action && (
+        <button className="toast-action" onClick={toast.action.run}>{toast.action.label}</button>
+      )}
     </div>
   );
 }

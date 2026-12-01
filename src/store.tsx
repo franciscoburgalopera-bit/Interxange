@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
 import type { Card, Conversation, Lang, Level, Message, Pin, Question, UiLang, User } from './data/types';
+import type { CheckResult } from './data/levelTest';
 import { haptic } from './lib';
 import { useAuth } from './auth';
 import { blankMe, fetchProfile, saveProfile } from './lib/profile';
@@ -48,6 +49,8 @@ interface Persisted {
   xp: number;
   streak: number;
   welcomed: boolean;
+  /** Results of the unofficial level check, newest first. */
+  levelChecks: CheckResult[];
 }
 
 const BASE_KEY = 'interxange-state-v1';
@@ -87,6 +90,7 @@ function initialState(userId: string | null = null): Persisted {
     xp: userId ? 0 : 260,
     streak: userId ? 0 : 12,
     welcomed: false,
+    levelChecks: [],
   };
 }
 
@@ -128,7 +132,7 @@ function useStoreValue(userId: string | null) {
     if (userId) fetchForum(userId).then(setForum);
   }, [userId]);
   const [typing, setTyping] = useState<Record<string, boolean>>({});
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; action?: { label: string; run: () => void } } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const audio = useRef<Record<string, string>>({}); // message id → blob url, kept in memory only
 
@@ -172,10 +176,11 @@ function useStoreValue(userId: string | null) {
 
   const update = useCallback((fn: (s: Persisted) => Persisted) => setState((s) => fn(s)), []);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
+  const showToast = useCallback((msg: string, action?: { label: string; run: () => void }) => {
+    setToast({ msg, action });
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+    // A toast with an action stays a little longer so there is time to tap it.
+    toastTimer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2600);
   }, []);
 
   const user = useCallback((id: string): User => {
@@ -339,12 +344,21 @@ function useStoreValue(userId: string | null) {
       }));
     },
     /** Fix something from the conversation in the shared notebook; optionally add it to review too. */
-    pinMessage: (convId: string, pin: Omit<Pin, 'id' | 'at' | 'by'>, review: boolean) => {
+    pinMessage: (convId: string, pin: Omit<Pin, 'id' | 'at' | 'by'>, review: boolean): Pin => {
       haptic();
       const full: Pin = { ...pin, id: uid(), by: 'me', at: Date.now() };
       update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, pins: [full, ...(c.pins ?? [])] } : c)) }));
       if (review) actions.saveCard({ lang: pin.lang, front: pin.text, back: pin.note || pin.context, note: pin.note ? pin.context : '', source: 'manual' });
+      return full;
     },
+    updatePin: (convId: string, pinId: string, patch: Partial<Pin>, review: boolean) => {
+      let saved: Pin | undefined;
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, pins: (c.pins ?? []).map((p) => (p.id === pinId ? (saved = { ...p, ...patch }) : p)) } : c)) }));
+      const p = { ...(state.conversations.find((c) => c.id === convId)?.pins ?? []).find((x) => x.id === pinId), ...patch } as Pin;
+      if (review && p.text) actions.saveCard({ lang: p.lang, front: p.text, back: p.note || p.context, note: p.note ? p.context : '', source: 'manual' });
+      return saved;
+    },
+    saveLevelCheck: (r: CheckResult) => update((s) => ({ ...s, levelChecks: [r, ...s.levelChecks].slice(0, 20) })),
     unpin: (convId: string, pinId: string) =>
       update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, pins: (c.pins ?? []).filter((p) => p.id !== pinId) } : c)) })),
     deleteCard: (id: string) => update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) })),

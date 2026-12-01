@@ -101,6 +101,20 @@ export default function Practice() {
           </div>
         </section>
 
+        <Link to="/practice/level" className="card row gap-12 press" style={{ margin: '12px 16px 0', padding: 16, color: 'var(--ink)' }}>
+          <SectionIcon icon="sparkle" color="var(--teal)" />
+          <span className="grow">
+            <span style={{ display: 'block', fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{t('levelTitle')}</span>
+            <span className="small" style={{ display: 'block', marginTop: 2 }}>
+              {(() => {
+                const r = s.levelChecks.find((x) => x.lang === s.activeLang);
+                return r ? t('levelCardLast', { lang: langName(s.activeLang, locale), range: !r.low ? 'A1' : !r.high ? `${r.low}+` : `${r.low}–${r.high}` }) : t('levelCardBody');
+              })()}
+            </span>
+          </span>
+          <Icon name="chevron" size={18} color="var(--ink-3)" />
+        </Link>
+
         <h2 className="section-title pad row gap-10" style={{ marginTop: 28 }}><SectionIcon icon="flame" color="var(--orange)" />{t('weeklyChallenges')}</h2>
         <p className="meta num pad" style={{ marginBottom: 6, marginTop: 4 }}>{t('levelProgress', { level, xp: s.xp % 100 })}</p>
         <ul className="pad">

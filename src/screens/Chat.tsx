@@ -25,7 +25,8 @@ export default function Chat() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [correcting, setCorrecting] = useState<Message | null>(null);
   const [explain, setExplain] = useState<Message | null>(null);
-  const [pinning, setPinning] = useState<Message | null>(null);
+  // Editing a pin: the message it came from and the pin itself.
+  const [pinning, setPinning] = useState<{ message: Message; pin: Pin } | null>(null);
   const [pinsOpen, setPinsOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   // Messages already in the chat when it opens stay still; only new ones animate in.
@@ -96,7 +97,7 @@ export default function Chat() {
         <button className="row gap-8 press" onClick={() => setPinsOpen(true)} style={{ flex: 'none', padding: '10px 16px', borderBottom: '1px solid var(--line)', fontSize: 14, fontWeight: 500, textAlign: 'left' }}>
           <Icon name="bookmark" size={16} color="var(--accent)" stroke={1.8} />
           <span className="grow">{t('convNotebook')}</span>
-          <span className="meta num">{t('pinnedCount', { n: conv.pins!.length })}</span>
+          <span className="meta num">{conv.pins!.length === 1 ? t('pinnedOne') : t('pinnedCount', { n: conv.pins!.length })}</span>
           <Icon name="chevron" size={16} color="var(--ink-3)" />
         </button>
       )}
@@ -121,7 +122,15 @@ export default function Chat() {
                 {showDay && <p className="label" style={{ textAlign: 'center', marginTop: 4 }}>{isToday(m.at) ? t('today') : day}</p>}
                 <MessageView
                   pinned={!!conv.pins?.some((p) => p.messageId === m.id)}
-                  onPin={() => { setOpen(null); setPinning(m); }}
+                  onPin={() => {
+                    setOpen(null);
+                    const existing = conv.pins?.find((p) => p.messageId === m.id);
+                    if (existing) { setPinning({ message: m, pin: existing }); return; }
+                    // One tap pins the whole sentence as an expression; details can be added from the toast.
+                    const context = sentenceOf(m);
+                    const pin = s.pinMessage(conv.id, { messageId: m.id, kind: 'expression', text: context || t('voiceNote'), context, note: m.translation, lang: m.lang ?? target, voice: m.kind === 'voice' || undefined }, false);
+                    s.showToast(t('pinSaved'), { label: t('edit'), run: () => setPinning({ message: m, pin }) });
+                  }}
                   enter={!initialIds.current?.has(m.id)}
                   m={m}
                   user={user}
@@ -180,7 +189,7 @@ export default function Chat() {
       </Sheet>
       <ReportSheet user={user} open={reportOpen} onClose={() => setReportOpen(false)} onDone={() => navigate('/messages')} />
 
-      {pinning && <PinSheet message={pinning} convId={conv.id} user={user} target={target} onClose={() => setPinning(null)} />}
+      {pinning && <PinSheet key={pinning.pin.id} message={pinning.message} pin={pinning.pin} convId={conv.id} user={user} onClose={() => setPinning(null)} />}
       <ConvNotebook open={pinsOpen} onClose={() => setPinsOpen(false)} pins={conv.pins ?? []} convId={conv.id} user={user} messages={conv.messages} />
 
       {correcting && <CorrectionSheet message={correcting} convId={conv.id} onClose={() => setCorrecting(null)} />}
@@ -605,34 +614,25 @@ const PIN_KINDS: PinKind[] = ['expression', 'culture', 'word'];
 /** Sentence text of a message: what was written, or what was said in a voice note. */
 const sentenceOf = (m: Message) => (m.kind === 'voice' ? m.voice?.transcript || '' : m.text ?? '');
 
-function PinSheet({ message, convId, user, target, onClose }: { message: Message; convId: string; user: User; target: Lang; onClose: () => void }) {
+function PinSheet({ message, pin, convId, user, onClose }: { message: Message; pin: Pin; convId: string; user: User; onClose: () => void }) {
   const t = useT();
   const s = useStore();
-  const context = sentenceOf(message);
-  const short = context.length > 0 && context.length <= 60;
-  const [text, setText] = useState(short ? context : '');
-  const [kind, setKind] = useState<PinKind>('expression');
-  const [note, setNote] = useState(message.translation ?? '');
-  const [review, setReview] = useState(true);
+  const context = pin.context;
+  const [text, setText] = useState(pin.text);
+  const [kind, setKind] = useState<PinKind>(pin.kind);
+  const [note, setNote] = useState(pin.note ?? '');
+  const [review, setReview] = useState(false);
   const who = message.from === 'me' ? t('you') : user.name.split(' ')[0];
-  const canSave = text.trim().length > 0 || message.kind === 'voice';
+  const inReview = s.hasCard(pin.text, pin.note || pin.context);
 
   const save = () => {
-    s.pinMessage(convId, {
-      messageId: message.id,
-      kind,
-      text: text.trim() || context || t('voiceNote'),
-      context,
-      note: note.trim() || undefined,
-      lang: message.lang ?? target,
-      voice: message.kind === 'voice' || undefined,
-    }, review);
-    s.showToast(t('pinSaved'));
+    s.updatePin(convId, pin.id, { kind, text: text.trim() || pin.text, note: note.trim() || undefined }, review);
+    s.showToast(t('pinUpdated'));
     onClose();
   };
 
   return (
-    <Sheet open onClose={onClose} title={t('pinTitle')}>
+    <Sheet open onClose={onClose} title={t('pinEditTitle')}>
       <p className="label" style={{ marginBottom: 6 }}>{t('pinFrom', { name: who })}</p>
       <blockquote className="small" style={{ margin: 0, padding: '10px 12px', borderLeft: '2px solid var(--accent-line)', background: 'var(--surface)', borderRadius: '0 8px 8px 0' }}>
         {message.kind === 'voice' && <span className="row gap-4 meta" style={{ marginBottom: context ? 4 : 0 }}><Icon name="mic" size={12} />{t('voiceNoteSeconds', { n: message.voice?.seconds ?? 0 })}</span>}
@@ -644,14 +644,16 @@ function PinSheet({ message, convId, user, target, onClose }: { message: Message
       </div>
 
       <label htmlFor="pin-text" className="field-label" style={{ marginTop: 16 }}>{t('pinWhat')}</label>
-      <input id="pin-text" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('pinWhatHint')} autoFocus={!short} />
+      <input id="pin-text" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('pinWhatHint')} />
+      <p className="meta" style={{ marginTop: 4 }}>{t('pinWhatTip')}</p>
 
       <label htmlFor="pin-note" className="field-label" style={{ marginTop: 12 }}>{t('pinNote')}</label>
       <input id="pin-note" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('pinNoteHint')} />
 
-      <div style={{ marginTop: 8 }}><Switch checked={review} onChange={setReview} label={t('pinAlsoReview')} hint={t('pinAlsoReviewHint')} /></div>
+      {!inReview && <div style={{ marginTop: 8 }}><Switch checked={review} onChange={setReview} label={t('pinAlsoReview')} hint={t('pinAlsoReviewHint')} /></div>}
 
-      <button className="btn btn-primary btn-block" style={{ marginTop: 12 }} disabled={!canSave} onClick={save}>{t('pin')}</button>
+      <button className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={save}>{t('saveChanges')}</button>
+      <button className="btn btn-block" style={{ marginTop: 4, color: 'var(--error)' }} onClick={() => { s.unpin(convId, pin.id); s.showToast(t('unpinned')); onClose(); }}>{t('unpin')}</button>
     </Sheet>
   );
 }
