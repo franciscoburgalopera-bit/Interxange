@@ -77,7 +77,7 @@ function QuestionRow({ q }: { q: Question }) {
           {q.space === 'all' ? t('allCountries') : countryName(q.space, locale)} · {(q.answers.length === 1 ? t('answerOne') : t('answersCount', { n: q.answers.length }))} · {relTime(q.at, locale)}
           {countries.length > 0 && (
             <span className="row" style={{ marginLeft: 4 }}>
-              {countries.map((c, i) => <span key={c} style={{ marginLeft: i ? -5 : 0, borderRadius: '50%', border: '2px solid #FFFFFF', display: 'inline-flex' }}><Flag code={c} size={16} /></span>)}
+              {countries.map((c, i) => <span key={c} style={{ marginLeft: i ? -5 : 0, borderRadius: '50%', border: '2px solid var(--bg)', display: 'inline-flex' }}><Flag code={c} size={16} /></span>)}
             </span>
           )}
         </span>
@@ -189,7 +189,7 @@ function AnswerCard({ a, q, best }: { a: Answer; q: Question; best: boolean }) {
       <p style={{ marginTop: a.word ? 4 : 10, fontSize: 15, lineHeight: '22px' }}>{a.body}</p>
       {a.example && <p className="small" style={{ marginTop: 6, fontStyle: 'italic' }}>{a.example}</p>}
       <div className="row gap-4" style={{ marginTop: 10 }}>
-        <button className="row gap-6 press num" aria-pressed={voted} aria-label={t('upvote')} onClick={() => s.vote(a.id)} style={{ height: 36, padding: '0 10px 0 8px', borderRadius: 6, border: `1px solid ${voted ? 'var(--accent)' : 'var(--line)'}`, fontSize: 14, fontWeight: 600, color: voted ? 'var(--accent)' : 'var(--ink)', background: '#FFFFFF' }}>
+        <button className="row gap-6 press num" aria-pressed={voted} aria-label={t('upvote')} onClick={() => s.vote(a.id)} style={{ height: 36, padding: '0 10px 0 8px', borderRadius: 6, border: `1px solid ${voted ? 'var(--accent)' : 'var(--line)'}`, fontSize: 14, fontWeight: 600, color: voted ? 'var(--accent)' : 'var(--ink)', background: 'var(--paper)' }}>
           <Icon name="up" size={16} stroke={2} />{a.votes}
         </button>
         <button className="btn-tool" onClick={() => { if (!speak(`${a.word ? a.word + '. ' : ''}${a.example ?? a.body}`, q.lang)) s.showToast(t('noSpeech')); }}>{t('listen')}</button>

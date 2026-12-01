@@ -31,7 +31,7 @@ function EventCover({ e, height }: { e: EventItem; height: number }) {
     <div className="photo" style={{ height, background: KIND_STYLE[e.kind].tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <span className="row">
         {people.map((u, i) => (
-          <span key={u.id} style={{ marginLeft: i ? -14 : 0, borderRadius: '50%', boxShadow: '0 0 0 3px #FFFFFF', display: 'inline-flex' }}>
+          <span key={u.id} style={{ marginLeft: i ? -14 : 0, borderRadius: '50%', boxShadow: '0 0 0 3px var(--bg)', display: 'inline-flex' }}>
             <Avatar user={u} size={64} flag={false} />
           </span>
         ))}
@@ -141,7 +141,7 @@ export default function Practice() {
                 <p className="row gap-6 meta-2 num" style={{ marginTop: 6 }}>
                   <span className="row" aria-hidden="true" style={{ marginRight: 2 }}>
                     {r.speakers.slice(0, 3).map((sid, i) => (
-                      <span key={sid} style={{ marginLeft: i ? -8 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px #FFFFFF', display: 'inline-flex' }}><Avatar user={s.user(sid)} size={24} flag={false} /></span>
+                      <span key={sid} style={{ marginLeft: i ? -8 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--bg)', display: 'inline-flex' }}><Avatar user={s.user(sid)} size={24} flag={false} /></span>
                     ))}
                   </span>
                   <span role="img" aria-label={t('live')} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--live)' }} />

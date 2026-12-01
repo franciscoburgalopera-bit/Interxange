@@ -21,7 +21,7 @@ export function Flag({ code, size = 18, label }: { code: string; size?: number; 
 }
 
 export function Avatar({ user, size = 52, flag = true, ring = false }: { user: User; size?: number; flag?: boolean; ring?: boolean }) {
-  const ringStyle = ring ? { boxShadow: '0 0 0 2px #FFFFFF, 0 0 0 4px var(--green)' } : undefined;
+  const ringStyle = ring ? { boxShadow: '0 0 0 2px var(--bg), 0 0 0 4px var(--green)' } : undefined;
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
   const flagSize = Math.min(30, Math.max(14, Math.round(size * 0.36)));
   return (

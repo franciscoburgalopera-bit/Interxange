@@ -68,7 +68,7 @@ function initialState(userId: string | null = null): Persisted {
     me,
     activeLang: me.learning[0].lang,
     settings: {
-      uiLang, accent: '#0071E3', hideVisits: false, showAge: false, showLocalTime: false,
+      uiLang, accent: '#0066CC', hideVisits: false, showAge: false, showLocalTime: false,
       verifiedOnly: false, contactVerifiedOnly: false, contactLearnersOnly: true, ageMin: 18, ageMax: 99,
       quietHours: true, notifications: true,
     },
@@ -100,8 +100,8 @@ function load(userId: string | null): Persisted {
     }
     const parsed = JSON.parse(raw) as Persisted;
     if (parsed.v !== 1) return initialState(userId);
-    const palette = ['#0071E3', '#5856D6', '#8944AB', '#D30F45', '#C93400', '#248A3D'];
-    if (parsed.settings && !palette.includes(parsed.settings.accent)) parsed.settings.accent = '#0071E3';
+    const palette = ['#0066CC', '#5856D6', '#8944AB', '#D30F45', '#C93400', '#1F7A36'];
+    if (parsed.settings && !palette.includes(parsed.settings.accent)) parsed.settings.accent = '#0066CC';
     return { ...initialState(userId), ...parsed };
   } catch {
     return initialState(userId);

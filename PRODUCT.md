@@ -37,7 +37,7 @@ Five tabs: Discover (smart matching), Messages (1:1 chats with corrections, tool
 ## Brand Commitments
 
 - Name: Interxange.
-- Binding visual constraints from the brief: white #FFFFFF background, neutral grays, a single accent color, Inter (Arial fallback) with strong hierarchy, generous white space, thin dividers instead of heavy shadows, ~8px radius, editorial feel, real user photos as the main visual element. No purple-blue gradients, no glassmorphism, no generic illustrations, minimal emoji, no pill shapes everywhere.
+- Binding visual constraints from the brief (updated Dec 2026 by the owner: warm beige page #F7F2EA with soft-white #FFFDF9 cards, sheets and fields instead of a white page): neutral grays, a single accent color, Inter (Arial fallback) with strong hierarchy, generous white space, thin dividers instead of heavy shadows, ~8px radius, editorial feel, real user photos as the main visual element. No purple-blue gradients, no glassmorphism, no generic illustrations, minimal emoji, no pill shapes everywhere.
 - Interface copy in English.
 
 ## Evidence on Hand

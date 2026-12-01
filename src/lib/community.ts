@@ -19,7 +19,8 @@ type ProfileRow = {
   verified: boolean; last_seen: string; created_at: string;
 };
 
-const TONES = ['#CFCBC4', '#D9CFC1', '#C9D3CC', '#CDD4DC', '#D8CCD3'];
+// Warm placeholder tones for people without a photo, in tune with the beige page.
+const TONES = ['#DCD2C3', '#D6CAB8', '#E0D5C5', '#D2C6B5', '#D9CDBE'];
 
 function toUser(r: ProfileRow): User {
   return {

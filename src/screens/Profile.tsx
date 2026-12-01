@@ -305,12 +305,12 @@ export function Visitors() {
 }
 
 const ACCENTS = [
-  { hex: '#0071E3', key: 'colorBlue' },
+  { hex: '#0066CC', key: 'colorBlue' },
   { hex: '#5856D6', key: 'colorIndigo' },
   { hex: '#8944AB', key: 'colorPurple' },
   { hex: '#D30F45', key: 'colorPink' },
   { hex: '#C93400', key: 'colorOrange' },
-  { hex: '#248A3D', key: 'colorGreen' },
+  { hex: '#1F7A36', key: 'colorGreen' },
 ] as const;
 
 

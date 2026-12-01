@@ -5,7 +5,7 @@ import type { Lang, User } from '../data/types';
 export function blankMe(uiLang: string): User {
   const native: Lang = (['es', 'en', 'pt', 'fr'] as const).find((l) => uiLang.startsWith(l)) ?? 'en';
   return {
-    id: 'me', name: '', tone: '#CFCBC4', country: '', native: [native],
+    id: 'me', name: '', tone: '#D6CAB8', country: '', native: [native],
     learning: [{ lang: native === 'en' ? 'es' : 'en', level: 'A2' }],
     verified: false, online: true, prompts: [], interests: [], replyMinutes: 0, availability: [],
     stats: { corrections: 0, answers: 0 }, joined: new Date().toISOString().slice(0, 10),
