@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
 import type { Card, Conversation, Lang, Level, Message, Pin, Question, UiLang, User } from './data/types';
 import type { CheckResult } from './data/levelTest';
+import { TEST_PARTNER_ENABLED, TEST_PARTNER_ID, testPartner, testPartnerReplies } from './data/testPartner';
 import { haptic } from './lib';
 import { useAuth } from './auth';
 import { blankMe, fetchProfile, saveProfile } from './lib/profile';
@@ -186,6 +187,7 @@ function useStoreValue(userId: string | null) {
   const user = useCallback((id: string): User => {
     if (id === 'me' || id === userId) return state.me;
     if (id === 'team') return TEAM;
+    if (userId && TEST_PARTNER_ENABLED && id === TEST_PARTNER_ID) return testPartner(state.me);
     return people.find((u) => u.id === id) ?? (userId ? UNKNOWN : USERS[0]);
   }, [state.me, people, userId]);
 
@@ -203,7 +205,19 @@ function useStoreValue(userId: string | null) {
       conversations: s.conversations.map((c) => (c.id === convId ? { ...c, messages: [...c.messages, msg] } : c)),
     }));
 
-  const simulateReply = (convId: string, partnerId: string) => {
+  const simulateReply = (convId: string, partnerId: string, mine?: { text: string; lang?: Lang }) => {
+    // TEMPORARY test partner: answers (and sometimes corrects) so the chat features can be tried.
+    if (userId && partnerId === TEST_PARTNER_ID) {
+      const partner = testPartner(state.me);
+      const history = state.conversations.find((c) => c.id === convId)?.messages ?? [];
+      const replies = testPartnerReplies(partner, history, mine ?? { text: '' });
+      window.setTimeout(() => setTyping((t) => ({ ...t, [convId]: true })), 900);
+      replies.forEach((r, i) => window.setTimeout(() => {
+        if (i === replies.length - 1) setTyping((t) => ({ ...t, [convId]: false }));
+        pushMessage(convId, { ...r, id: uid(), at: Date.now() } as Message);
+      }, 2600 + i * 1400));
+      return;
+    }
     // Canned replies only exist for the sample people; real chat arrives with Supabase Realtime.
     if (userId) return;
     const options = AUTO_REPLIES[partnerId] ?? AUTO_REPLIES.default;
@@ -262,14 +276,14 @@ function useStoreValue(userId: string | null) {
           : [{ id, userId, unread: 0, status: 'active' as const, messages: [msg] }, ...s.conversations];
         return { ...s, conversations };
       });
-      simulateReply(id, userId);
+      simulateReply(id, userId, { text, lang });
       return id;
     },
     sendText: (convId: string, text: string, lang: Lang) => {
       haptic();
       const conv = state.conversations.find((c) => c.id === convId);
       pushMessage(convId, { id: uid(), from: 'me', kind: 'text', text, lang, at: Date.now() });
-      if (conv) simulateReply(convId, conv.userId);
+      if (conv) simulateReply(convId, conv.userId, { text, lang });
     },
     sendVoice: (convId: string, seconds: number, url?: string) => {
       const id = uid();
@@ -285,6 +299,8 @@ function useStoreValue(userId: string | null) {
         };
         return seconds >= 60 ? bumpChallenge(next, 'voiceNote') : next;
       });
+      const conv = state.conversations.find((c) => c.id === convId);
+      if (conv?.userId === TEST_PARTNER_ID) simulateReply(convId, conv.userId);
     },
     audioFor: (msgId: string) => audio.current[msgId],
     addCorrection: (convId: string, original: string, corrected: string, note: string) => {
@@ -438,7 +454,7 @@ function useStoreValue(userId: string | null) {
     votes: real ? forum?.myVotes ?? [] : state.votes,
     forumLoading: real && forum === null,
     onboarded, typing, toast, showToast, user,
-    users: people,
+    users: real && TEST_PARTNER_ENABLED ? [testPartner(state.me), ...people] : people,
     rooms: real ? [] : ROOMS,
     events: real ? [] : EVENTS,
     visitors: real ? [] : VISITORS,

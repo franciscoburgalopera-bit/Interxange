@@ -20,9 +20,14 @@ export function Flag({ code, size = 18, label }: { code: string; size?: number; 
   );
 }
 
+/** First letters of the first two words that start with a letter (skips "(test)" and the like). */
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+}
+
 export function Avatar({ user, size = 52, flag = true, ring = false }: { user: User; size?: number; flag?: boolean; ring?: boolean }) {
   const ringStyle = ring ? { boxShadow: '0 0 0 2px var(--bg), 0 0 0 4px var(--green)' } : undefined;
-  const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
+  const initials = initialsOf(user.name);
   const flagSize = Math.min(30, Math.max(14, Math.round(size * 0.36)));
   return (
     <span className="avatar" style={{ width: size, height: size }}>
@@ -39,7 +44,7 @@ export function Avatar({ user, size = 52, flag = true, ring = false }: { user: U
 }
 
 export function Photo({ user, height = 300, radius = 8 }: { user: User; height?: number; radius?: number }) {
-  const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
+  const initials = initialsOf(user.name);
   return user.photo ? (
     <img className="photo" src={user.photo} alt={user.name} style={{ height, objectPosition: 'center 25%', borderRadius: radius }} />
   ) : (

@@ -152,16 +152,17 @@ export function LevelCheck() {
     <div className="screen">
       <div className="row gap-12" style={{ flex: 'none', padding: '14px 16px 10px' }}>
         <button className="icon-btn" aria-label={t('close')} onClick={() => navigate('/practice/level')}><Icon name="close" size={22} /></button>
-        <div className="quiz-progress grow" aria-hidden="true"><span style={{ width: `${Math.round((answers.length / maxQuestions) * 100)}%`, background: 'var(--accent)' }} /></div>
+        <div className="quiz-progress grow" aria-hidden="true"><span style={{ width: `${Math.max(3, Math.round((answers.length / maxQuestions) * 100))}%` }} /></div>
+        <span className="meta num" style={{ flex: 'none' }}>{t('levelQuestionN', { n: answers.length + (answered ? 0 : 1) })}</span>
       </div>
       <div className="scroll" style={{ padding: '12px 16px 24px' }}>
         <section key={item.id} className="quiz-in">
           <p className="label">{t('levelCheckOf', { lang: langName(l, locale) })}</p>
-          <h1 style={{ marginTop: 6, fontSize: 22, lineHeight: '28px', fontWeight: 700, letterSpacing: '-0.01em' }}>{t('levelPrompt')}</h1>
+          <h1 style={{ marginTop: 6, fontSize: 18, lineHeight: '24px', fontWeight: 600 }}>{t('levelPrompt')}</h1>
           <p className="quiz-prompt" lang={l}>{item.q.split('___').map((part, k, arr) => (
-            <span key={k}>{part}{k < arr.length - 1 && <span style={{ display: 'inline-block', minWidth: 56, borderBottom: '2px solid var(--ink-3)', margin: '0 4px', color: answered ? (picked === correct ? 'var(--success)' : 'var(--error)') : 'inherit', fontWeight: 600 }}>{answered ? correct : ' '}</span>}</span>
+            <span key={k}>{part}{k < arr.length - 1 && <span style={{ display: 'inline-block', minWidth: 56, borderBottom: '1.5px solid var(--ink-3)', margin: '0 4px', color: answered ? (picked === correct ? 'var(--success)' : 'var(--error)') : 'inherit', fontWeight: 600 }}>{answered ? correct : ' '}</span>}</span>
           ))}</p>
-          <div className="stack gap-10" style={{ marginTop: 20 }} lang={l}>
+          <div className="stack gap-10 quiz-options" style={{ marginTop: 20 }} lang={l}>
             {item.shown.map((o) => {
               const state = !answered ? '' : o === correct ? 'right' : picked === o ? 'wrong' : 'dim';
               return <button key={o} className={`quiz-option ${state}`} disabled={answered} onClick={() => choose(o)}>{o}</button>;
@@ -172,7 +173,7 @@ export function LevelCheck() {
       </div>
       {answered && (
         <div className={`quiz-feedback ${picked === correct ? 'right' : 'wrong'}`} role="status">
-          <p style={{ fontSize: 18, fontWeight: 700 }}>{picked === correct ? t('levelRight') : picked === null ? t('levelNoWorries') : t('levelAlmost')}</p>
+          <p style={{ fontSize: 16, fontWeight: 600 }}>{picked === correct ? t('levelRight') : picked === null ? t('levelNoWorries') : t('levelAlmost')}</p>
           {picked !== correct && <p style={{ marginTop: 4, fontSize: 16, lineHeight: '22px', fontWeight: 600 }} lang={l}>{item.q.replace('___', correct)}</p>}
           <button className="quiz-cta" style={{ marginTop: 14 }} onClick={next}>{t('continueBtn')}</button>
         </div>

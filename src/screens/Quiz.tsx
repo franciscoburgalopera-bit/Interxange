@@ -100,7 +100,7 @@ export default function Review() {
 
       <div className="scroll" style={{ padding: '12px 16px 24px' }}>
         <section key={idx} className="quiz-in">
-          <h1 style={{ fontSize: 22, lineHeight: '28px', fontWeight: 700, letterSpacing: '-0.01em' }}>{title}</h1>
+          <h1 style={{ fontSize: 18, lineHeight: '24px', fontWeight: 600 }}>{title}</h1>
 
           {ex.kind === 'choose' && ex.card.source !== 'correction' && (
             <p className="quiz-prompt">{ex.card.front}</p>
@@ -113,7 +113,7 @@ export default function Review() {
           )}
 
           {(ex.kind === 'choose' || ex.kind === 'listen') && (
-            <div className="stack gap-10" style={{ marginTop: 20 }}>
+            <div className="stack gap-10 quiz-options" style={{ marginTop: 20 }}>
               {ex.options.map((o) => {
                 const state = status === 'idle' ? (picked === o ? 'picked' : '') : o === ex.card.back ? 'right' : picked === o ? 'wrong' : 'dim';
                 return (
@@ -150,8 +150,8 @@ export default function Review() {
         </div>
       ) : (
         <div className={`quiz-feedback ${status}`} role="status">
-          <p className="row gap-8" style={{ fontSize: 20, fontWeight: 700 }}>
-            <span className="quiz-badge"><Icon name={status === 'right' ? 'check' : 'close'} size={18} stroke={3} /></span>
+          <p className="row gap-8" style={{ fontSize: 16, fontWeight: 600 }}>
+            <span className="quiz-badge"><Icon name={status === 'right' ? 'check' : 'close'} size={13} stroke={3} /></span>
             {status === 'right' ? t('feedbackRight') : t('feedbackWrong')}
           </p>
           {status === 'wrong' && <p style={{ marginTop: 6, fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{ex.card.back}</p>}
@@ -174,7 +174,7 @@ function Finished({ total, right, onDone }: { total: number; right: number; onDo
         {total > 0 && dots.map((i) => (
           <span key={i} className="confetti" style={{ background: colors[i % colors.length], transform: `rotate(${(360 / dots.length) * i}deg)`, animationDelay: `${(i % 4) * 30}ms` }} />
         ))}
-        <span className="quiz-trophy"><Icon name="check" size={52} stroke={3} /></span>
+        <span className="quiz-trophy"><Icon name="check" size={34} stroke={2.2} /></span>
       </div>
       <h1 className="h1" style={{ marginTop: 20 }}>{total ? t('quizDone') : t('allCaughtUp')}</h1>
       {total > 0 ? (

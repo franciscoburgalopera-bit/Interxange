@@ -26,6 +26,8 @@ The owner talks to Claude in Spanish and is not a developer: explain steps simpl
 - Conversation notebook: tap a message → Pin (expression / cultural note / key word) with the sentence it came from; stored per conversation in local state (`Conversation.pins`), to be shared once chat is real.
 - Level check (`/practice/level`, `src/screens/Level.tsx`, questions in `src/data/levelTest.ts`): unofficial, 3 sentences per level A1–C1 per language, goes up while 2 of 3 are right; shows a range plus Mastered / To review / To learn topics; can add misses to review and set the profile level. Results kept in local state (`levelChecks`). The owner accepts it is approximate for now.
 - Pin is one tap (whole sentence as an expression); the toast's Edit opens the pin editor.
+- TEMPORARY test partner (`src/data/testPartner.ts`, flag `TEST_PARTNER_ENABLED`): a local-only profile "Emma/Lucía/Ana/Camille (prueba)" that speaks the owner's learning language, appears in Discover, replies with everyday expressions, sends a voice note and corrects missing capitals/full stops. Never stored in Supabase. Turn it off once real chat works.
+- Review and level check share the `.quiz-*` styles: calm and editorial (thin borders, lettered options, accent CTA), deliberately not game-like.
 - Hidden until ready: Google sign-in button, voice rooms ("coming soon"), demo reset.
 - Design: warm beige page `--bg` #F7F2EA, soft-white `--paper` for cards/sheets/fields; keep text contrast ≥ 4.5:1 on beige.
 - Still local or sample-only: chats (no Realtime yet, and no canned replies for real people), voice rooms, events, visitors, flashcards, challenges. Sample people in `src/data/seed.ts` are only used when signed out.
