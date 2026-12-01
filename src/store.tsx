@@ -4,6 +4,7 @@ import type { Card, Conversation, Lang, Level, Message, Question, UiLang, User }
 import { haptic } from './lib';
 import { useAuth } from './auth';
 import { blankMe, fetchProfile, saveProfile } from './lib/profile';
+import { TEAM, UNKNOWN, fetchForum, fetchPeople, postAnswer, postQuestion, setVote } from './lib/community';
 
 export interface Filters {
   countries: string[];
@@ -119,6 +120,12 @@ function useStoreValue(userId: string | null) {
   const [state, setState] = useState<Persisted>(() => load(userId));
   // null while the account's profile is loading; always ready for the signed-out preview.
   const [onboarded, setOnboarded] = useState<boolean | null>(userId ? null : true);
+  // Signed-in accounts see real people and the real forum from Supabase; the sample data stays only for the signed-out preview.
+  const [people, setPeople] = useState<User[]>(userId ? [] : USERS);
+  const [forum, setForum] = useState<{ questions: Question[]; myVotes: string[] } | null>(null);
+  const refreshForum = useCallback(() => {
+    if (userId) fetchForum(userId).then(setForum);
+  }, [userId]);
   const [typing, setTyping] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -149,6 +156,12 @@ function useStoreValue(userId: string | null) {
   }, [userId]);
 
   useEffect(() => {
+    if (!userId || !onboarded) return;
+    fetchPeople(userId).then(setPeople);
+    refreshForum();
+  }, [userId, onboarded, refreshForum]);
+
+  useEffect(() => {
     document.documentElement.style.setProperty('--accent', state.settings.accent);
     document.documentElement.style.setProperty('--accent-ink', shade(state.settings.accent, -0.22));
     document.documentElement.style.setProperty('--accent-tint', mix(state.settings.accent, 0.9));
@@ -164,7 +177,11 @@ function useStoreValue(userId: string | null) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const user = useCallback((id: string): User => (id === 'me' ? state.me : USERS.find((u) => u.id === id) ?? USERS[0]), [state.me]);
+  const user = useCallback((id: string): User => {
+    if (id === 'me' || id === userId) return state.me;
+    if (id === 'team') return TEAM;
+    return people.find((u) => u.id === id) ?? (userId ? UNKNOWN : USERS[0]);
+  }, [state.me, people, userId]);
 
   const bumpChallenge = (s: Persisted, id: keyof Persisted['challenge']): Persisted => {
     const def = CHALLENGES.find((c) => c.id === id)!;
@@ -180,13 +197,15 @@ function useStoreValue(userId: string | null) {
       conversations: s.conversations.map((c) => (c.id === convId ? { ...c, messages: [...c.messages, msg] } : c)),
     }));
 
-  const simulateReply = (convId: string, userId: string) => {
-    const options = AUTO_REPLIES[userId] ?? AUTO_REPLIES.default;
+  const simulateReply = (convId: string, partnerId: string) => {
+    // Canned replies only exist for the sample people; real chat arrives with Supabase Realtime.
+    if (userId) return;
+    const options = AUTO_REPLIES[partnerId] ?? AUTO_REPLIES.default;
     const pick = options[Math.floor(Math.random() * options.length)];
     window.setTimeout(() => setTyping((t) => ({ ...t, [convId]: true })), 1200);
     window.setTimeout(() => {
       setTyping((t) => ({ ...t, [convId]: false }));
-      pushMessage(convId, { id: uid(), from: userId, kind: 'text', text: pick.text, lang: pick.lang, translation: pick.translation, at: Date.now() });
+      pushMessage(convId, { id: uid(), from: partnerId, kind: 'text', text: pick.text, lang: pick.lang, translation: pick.translation, at: Date.now() });
     }, 3600);
   };
 
@@ -313,6 +332,16 @@ function useStoreValue(userId: string | null) {
     deleteCard: (id: string) => update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) })),
     vote: (answerId: string) => {
       haptic();
+      if (userId) {
+        const on = !(forum?.myVotes ?? []).includes(answerId);
+        // Show the change at once, then save it.
+        setForum((f) => f && {
+          myVotes: on ? [...f.myVotes, answerId] : f.myVotes.filter((v) => v !== answerId),
+          questions: f.questions.map((q) => ({ ...q, answers: q.answers.map((a) => (a.id === answerId ? { ...a, votes: a.votes + (on ? 1 : -1) } : a)) })),
+        });
+        setVote(userId, answerId, on).then(({ error }) => { if (error) { showToast(error.message); refreshForum(); } });
+        return;
+      }
       update((s) => {
         const voted = s.votes.includes(answerId);
         return {
@@ -325,19 +354,32 @@ function useStoreValue(userId: string | null) {
         };
       });
     },
-    askQuestion: (q: Omit<Question, 'id' | 'at' | 'answers' | 'authorId'>): string => {
+    askQuestion: async (q: Omit<Question, 'id' | 'at' | 'answers' | 'authorId'>): Promise<string | null> => {
+      if (userId) {
+        const { data, error } = await postQuestion(userId, q);
+        if (error || !data) { showToast(error?.message ?? 'Error'); return null; }
+        setForum((f) => f && { ...f, questions: [{ ...q, id: data.id, at: Date.now(), authorId: 'me', answers: [] }, ...f.questions] });
+        return data.id;
+      }
       const id = uid();
       update((s) => ({ ...s, questions: [{ ...q, id, at: Date.now(), authorId: 'me', answers: [] }, ...s.questions] }));
       return id;
     },
-    answerQuestion: (questionId: string, body: string, word?: string, example?: string) =>
+    answerQuestion: async (questionId: string, body: string, word?: string, example?: string) => {
+      if (userId) {
+        const { error } = await postAnswer(userId, questionId, { body, word, example });
+        if (error) showToast(error.message);
+        refreshForum();
+        return;
+      }
       update((s) => ({
         ...s,
         me: { ...s.me, stats: { ...s.me.stats, answers: s.me.stats.answers + 1 } },
         questions: s.questions.map((q) =>
           q.id === questionId ? { ...q, answers: [...q.answers, { id: uid(), authorId: 'me', body, word, example, votes: 0, at: Date.now() }] } : q,
         ),
-      })),
+      }));
+    },
     toggleRsvp: (eventId: string) => {
       haptic();
       update((s) => ({ ...s, rsvps: s.rsvps.includes(eventId) ? s.rsvps.filter((x) => x !== eventId) : [...s.rsvps, eventId] }));
@@ -356,7 +398,20 @@ function useStoreValue(userId: string | null) {
     },
   };
 
-  return { ...state, onboarded, typing, toast, showToast, user, users: USERS, rooms: ROOMS, events: EVENTS, visitors: VISITORS, ...actions };
+  const real = !!userId;
+  return {
+    ...state,
+    // Real accounts: forum from Supabase; no sample rooms, events or visitors (they belong to sample people).
+    questions: real ? forum?.questions ?? [] : state.questions,
+    votes: real ? forum?.myVotes ?? [] : state.votes,
+    forumLoading: real && forum === null,
+    onboarded, typing, toast, showToast, user,
+    users: people,
+    rooms: real ? [] : ROOMS,
+    events: real ? [] : EVENTS,
+    visitors: real ? [] : VISITORS,
+    ...actions,
+  };
 }
 
 function hexToRgb(hex: string) {

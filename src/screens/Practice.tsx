@@ -155,6 +155,7 @@ export default function Practice() {
         <p className="meta pad" style={{ marginTop: 10 }}>{t(`bandNote_${band}`)}</p>
 
         <h2 className="section-title pad row gap-10" style={{ margin: '28px 0 12px' }}><SectionIcon icon="calendar" color="var(--pink)" />{t('culturalEvents')}</h2>
+        {events.length === 0 && <p className="small pad" style={{ paddingBottom: 28 }}>{t('noEventsYet')}</p>}
         <div className="hscroll" style={{ gap: 12, padding: '0 16px 28px' }}>
           {events.map((e) => {
             const going = s.rsvps.includes(e.id);

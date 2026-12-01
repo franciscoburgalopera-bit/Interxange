@@ -15,13 +15,14 @@ export function OpenerSheet({ user, open, onClose }: { user: User; open: boolean
   const { me, activeLang, startConversation, showToast } = useStore();
   const navigate = useNavigate();
   const [text, setText] = useState('');
-  const lang: Lang = user.native.includes(activeLang) ? activeLang : user.native[0];
+  const lang: Lang = user.native.includes(activeLang) ? activeLang : user.native[0] ?? activeLang;
   const level = me.learning.find((l) => l.lang === lang)?.level ?? 'A2';
 
   const ideas = useMemo(() => {
     const out: string[] = [];
+    // New profiles may have no interests yet: only suggest this opener when there is one to mention.
     const shared = user.interests.find((i) => me.interests.includes(i)) ?? user.interests[0];
-    out.push(tIn(lang, 'openerInterest', { name: user.name.split(' ')[0], interest: tIn(lang, `interest_${shared}`).toLowerCase() }));
+    if (shared) out.push(tIn(lang, 'openerInterest', { name: user.name.split(' ')[0], interest: tIn(lang, `interest_${shared}`).toLowerCase() }));
     const p = user.prompts[0];
     if (p) {
       const topic = p.answer.split(/[.:,]/)[0].split(' ').slice(0, 5).join(' ');

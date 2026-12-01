@@ -33,7 +33,7 @@ export function Avatar({ user, size = 52, flag = true, ring = false }: { user: U
           {initials}
         </span>
       )}
-      {flag && <Flag code={user.country} size={flagSize} />}
+      {flag && user.country && <Flag code={user.country} size={flagSize} />}
     </span>
   );
 }

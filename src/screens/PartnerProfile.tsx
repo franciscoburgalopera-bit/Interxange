@@ -165,7 +165,7 @@ export default function PartnerProfile() {
           <section style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}>
             <Stat n={String(user.stats.corrections)} label={t('correctionsGiven')} />
             <Stat n={String(user.stats.answers)} label={t('forumAnswers')} border />
-            <Stat n={`~${reply.n} ${reply.unit}`} label={t('typicalReply')} border />
+            <Stat n={user.replyMinutes > 0 ? `~${reply.n} ${reply.unit}` : '–'} label={t('typicalReply')} border />
           </section>
           <div style={{ margin: '24px 0 24px' }}><Availability user={user} note={t('inYourTimeZone')} /></div>
         </div>

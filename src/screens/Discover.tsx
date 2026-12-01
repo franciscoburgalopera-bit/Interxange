@@ -78,7 +78,10 @@ export default function Discover() {
           </div>
         </header>
 
-        {list.length === 0 ? (
+        {list.length === 0 && activeFilterCount === 0 && view === 'forYou' ? (
+          // Early days: nobody who speaks this language has joined yet, so filters are not the problem.
+          <Empty title={t('noPeopleYetTitle', { lang: s.settings.uiLang === 'en' ? langName(s.activeLang, locale) : langName(s.activeLang, locale).toLowerCase() })} body={t('noPeopleYetBody')} />
+        ) : list.length === 0 ? (
           <Empty
             title={t('noMatchesTitle')}
             body={t('noMatchesBody')}
@@ -150,8 +153,8 @@ function PartnerCard({ user, onMessage }: { user: User; onMessage: () => void })
         </p>
       )}
       <p className="meta num" style={{ marginTop: 4 }}>
-        {t(reply.unit === 'min' ? 'repliesMin' : 'repliesHours', { n: reply.n })}
-        {firstSlot && <> · {user.online ? t('freeNow') : t('freeFrom', { from: hourLabel(firstSlot.from, locale), to: hourLabel(firstSlot.to, locale) })}</>}
+        {user.replyMinutes > 0 && t(reply.unit === 'min' ? 'repliesMin' : 'repliesHours', { n: reply.n })}
+        {firstSlot && <>{user.replyMinutes > 0 && ' · '}{user.online ? t('freeNow') : t('freeFrom', { from: hourLabel(firstSlot.from, locale), to: hourLabel(firstSlot.to, locale) })}</>}
       </p>
       <div className="row gap-8" style={{ marginTop: 16 }}>
         <button className="btn btn-primary grow" onClick={() => (conv ? navigate(`/chat/${conv.id}`) : onMessage())}>

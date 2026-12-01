@@ -66,7 +66,7 @@ function QuestionRow({ q }: { q: Question }) {
   const t = useT();
   const locale = useLocale();
   const s = useStore();
-  const countries = Array.from(new Set(q.answers.map((a) => s.user(a.authorId).country))).slice(0, 5);
+  const countries = Array.from(new Set(q.answers.map((a) => s.user(a.authorId).country))).filter(Boolean).slice(0, 5);
   const best = bestAnswer(q, s.user);
   return (
     <li>
@@ -103,7 +103,7 @@ export function QuestionView() {
   if (!q) return <div className="screen"><TopBar title="" back="/forum" /></div>;
   const author = s.user(q.authorId);
   const best = bestAnswer(q, s.user);
-  const answerCountries = Array.from(new Set(q.answers.map((a) => s.user(a.authorId).country)));
+  const answerCountries = Array.from(new Set(q.answers.map((a) => s.user(a.authorId).country))).filter(Boolean);
   const answers = [...q.answers]
     .filter((a) => country === 'all' || s.user(a.authorId).country === country)
     .sort((a, b) => (a.id === best?.id ? -1 : b.id === best?.id ? 1 : sort === 'top' ? b.votes - a.votes : b.at - a.at));
@@ -124,7 +124,7 @@ export function QuestionView() {
         <article className="pad" style={{ paddingTop: 18, paddingBottom: 8 }}>
           <div className="row gap-8">
             <Avatar user={author} size={32} />
-            <p className="meta-2"><span className="strong">{author.id === 'me' ? t('you') : author.name}</span> · {author.learning.find((l) => l.lang === q.lang) ? t('learningLevel', { lang: langName(q.lang, locale), level: author.learning.find((l) => l.lang === q.lang)!.level }) : t('native')} · {relTime(q.at, locale)}</p>
+            <p className="meta-2"><span className="strong">{author.id === 'me' ? t('you') : author.name}</span> · {author.id === 'team' ? t('forumTeam') : author.learning.find((l) => l.lang === q.lang) ? t('learningLevel', { lang: langName(q.lang, locale), level: author.learning.find((l) => l.lang === q.lang)!.level }) : t('native')} · {relTime(q.at, locale)}</p>
           </div>
           <h2 style={{ marginTop: 12, fontSize: 22, lineHeight: '28px', fontWeight: 600, letterSpacing: '-0.015em' }}>{q.title}</h2>
           {q.body && <p className="body" style={{ marginTop: 8, color: 'var(--ink-2)' }}>{q.body}</p>}
@@ -212,8 +212,12 @@ export function Ask() {
   const [space, setSpace] = useState(params.get('space') || 'all');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const post = () => {
-    const id = s.askQuestion({ lang, space, title: title.trim(), body: body.trim() });
+  const [posting, setPosting] = useState(false);
+  const post = async () => {
+    setPosting(true);
+    const id = await s.askQuestion({ lang, space, title: title.trim(), body: body.trim() });
+    setPosting(false);
+    if (!id) return;
     s.showToast(t('questionPosted'));
     navigate(`/forum/q/${id}`, { replace: true });
   };
@@ -235,7 +239,7 @@ export function Ask() {
         <label htmlFor="q-body" className="field-label" style={{ marginTop: 14 }}>{t('details')}</label>
         <textarea id="q-body" className="field" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('questionBodyPlaceholder')} />
         <p className="meta" style={{ marginTop: 10 }}>{t('askTip')}</p>
-        <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={title.trim().length < 8} onClick={post}>{t('postQuestion')}</button>
+        <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={posting || title.trim().length < 8} onClick={post}>{t('postQuestion')}</button>
       </div>
     </div>
   );

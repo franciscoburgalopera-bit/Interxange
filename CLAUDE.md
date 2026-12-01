@@ -1,0 +1,32 @@
+# Interxange
+
+Language-exchange PWA (React 18 + Vite + TypeScript, react-router). Product brief: `PRODUCT.md`. Design rules there are binding.
+The owner talks to Claude in Spanish and is not a developer: explain steps simply, one at a time, and say where to click.
+
+## How work happens
+- Changes are made in Claude Code cloud sessions on this repo (environment **interxange**, which allows Supabase and Resend hosts), committed and pushed to `main`.
+- **Vercel** deploys every push to `main` automatically: https://interxange.vercel.app (SPA rewrites in `vercel.json`).
+- The owner tests on that URL from any laptop or phone. No local install needed.
+- Check `npm run build` passes before pushing.
+
+## Backend: Supabase (project ref `zjhxgmxmkmybuooaeguf`, free plan)
+- Public settings in `.env.development` / `.env.production` (URL + publishable key, safe to commit). Never commit the secret/service key.
+- Schema lives in `supabase/migrations/`. Migrations are applied by the owner pasting the file into Supabase → SQL Editor → Run. They must be idempotent (safe to re-run). Test them locally first on a throwaway Postgres 16 (`/usr/lib/postgresql/16/bin`) with stub `auth`/`storage` schemas.
+  - `0001_core.sql`: profiles (auto-created on sign-up), conversations, members, messages, blocks, reports, `avatars` storage bucket. RLS on everything.
+  - `0002_forum.sql`: forum_questions / forum_answers / forum_votes + 40 starter questions per language and country, authored by the team (`author_id` null).
+- Auth: email one-time code (6 digits) via `signInWithOtp`/`verifyOtp`; the email link also works. Google button exists but the Google provider is not configured yet. Apple removed for now.
+- Emails go through **Resend** custom SMTP (`smtp.resend.com`, sender `onboarding@resend.dev`). Without a verified domain Resend only delivers to the owner's own address, so other testers cannot sign up until a domain is added. Templates "Confirm sign up" and "Magic link or OTP" show `{{ .Token }}`.
+- Site URL `https://interxange.vercel.app`; redirect URLs include it and `http://localhost:5180/**`.
+
+## App state (`src/store.tsx`)
+- One store per account (remounted on sign-in/out), saved in localStorage under `interxange-state-v1:<user id>`.
+- Signed-in accounts start clean. Own profile is loaded from / saved to `profiles` (`src/lib/profile.ts`); first sign-in goes to `/onboarding` (EditProfile in onboarding mode).
+- Real data: people in Discover/profiles (`fetchPeople`) and the whole Forum (`src/lib/community.ts`).
+- Still local or sample-only: chats (no Realtime yet, and no canned replies for real people), voice rooms, events, visitors, flashcards, challenges. Sample people in `src/data/seed.ts` are only used when signed out.
+
+## Next steps (agreed order)
+1. Profile photo upload to the `avatars` bucket.
+2. Real 1:1 chat with Supabase Realtime (tables already exist).
+3. Safety basics before inviting anyone: report/block wired to Supabase, contact-detail masking server-side.
+4. Own domain + verify it in Resend so other people can sign up; then a small beta.
+5. Gemini for translation and correction explanations.
