@@ -4,7 +4,7 @@ import { CHALLENGES, useStore } from '../store';
 import { useLocale, useT } from '../i18n';
 import { Avatar, Empty, Flag, SectionIcon, Sheet, TopBar, UnderlineInk } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { countryName, langLabel, langName, longDate, speak } from '../lib';
+import { countryName, langLabel, langName, longDate, openExternal, speak, wikipediaUrl, wiktionaryUrl } from '../lib';
 import type { EventItem, EventKind, Room } from '../data/types';
 
 const BANDS = ['beginner', 'intermediate', 'advanced'] as const;
@@ -90,6 +90,9 @@ export default function Practice() {
           <p className="num" style={{ marginTop: 2, fontSize: 24, lineHeight: '30px', fontWeight: 600, letterSpacing: '-0.015em' }}>
             {due.length ? t('cardsDue', { n: due.length }) : t('allCaughtUp')}
           </p>
+          <p className="small num" style={{ marginTop: 2 }}>
+            {t('pinsInNotebook', { n: s.conversations.reduce((n, c) => n + (c.pins?.length ?? 0), 0) })}
+          </p>
           <p className="small" style={{ marginTop: 4 }}>
             {sample ? <>{t('madeFromCorrections')} <span style={{ color: 'var(--success)', fontWeight: 600 }}>{sample.back}</span></> : t('nextReviewSoon')}
           </p>
@@ -97,7 +100,7 @@ export default function Practice() {
             <Link to="/practice/review" className={`btn btn-primary grow${due.length ? '' : ' disabled'}`} aria-disabled={!due.length} onClick={(e) => { if (!due.length) e.preventDefault(); }} style={due.length ? undefined : { opacity: 0.45 }}>
               {t('reviewNow', { n: Math.max(1, Math.round(due.length / 3)) })}
             </Link>
-            <Link to="/practice/notebook" className="btn btn-outline">{t('allCards')}</Link>
+            <Link to="/practice/notebook" className="btn btn-outline">{t('openNotebookShort')}</Link>
           </div>
         </section>
 
@@ -217,17 +220,52 @@ export function Notebook() {
   const s = useStore();
   const [q, setQ] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
-  const cards = s.cards.filter((c) => (c.front + c.back + c.note).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.due - b.due);
+  // Everything pinned in any chat, newest first.
+  const pins = s.conversations.flatMap((c) => (c.pins ?? []).map((p) => ({ ...p, convId: c.id, userId: c.userId }))).sort((a, b) => b.at - a.at);
+  const [tab, setTab] = useState<'pins' | 'cards'>(pins.length ? 'pins' : 'cards');
+  const needle = q.toLowerCase();
+  const cards = s.cards.filter((c) => (c.front + c.back + c.note).toLowerCase().includes(needle)).sort((a, b) => a.due - b.due);
+  const shownPins = pins.filter((p) => (p.text + p.context + (p.note ?? '')).toLowerCase().includes(needle));
   return (
     <div className="screen">
-      <TopBar title={t('notebook')} subtitle={t('cardsTotal', { n: s.cards.length })} back="/practice" />
+      <TopBar title={t('notebook')} subtitle={t('notebookCounts', { pins: pins.length, cards: s.cards.length })} back="/practice" />
       <div className="scroll">
+        <nav className="utabs" style={{ margin: '8px 16px 0' }} aria-label={t('notebook')}>
+          <button aria-pressed={tab === 'pins'} onClick={() => setTab('pins')}>{t('notebookTabPins', { n: pins.length })}</button>
+          <button aria-pressed={tab === 'cards'} onClick={() => setTab('cards')}>{t('notebookTabCards', { n: s.cards.length })}</button>
+          <UnderlineInk />
+        </nav>
         <div className="pad" style={{ padding: '12px 16px' }}>
           <label htmlFor="nb-search" className="sr-only">{t('search')}</label>
           <input id="nb-search" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchNotebook')} />
         </div>
-        {cards.length === 0 && <Empty title={t('noCards')} body={t('noCardsBody')} />}
-        <ul>
+        {tab === 'pins' && (
+          shownPins.length === 0 ? <Empty title={t('noPinsTitle')} body={t('noPinsBody')} /> : (
+            <ul>
+              {shownPins.map((p) => {
+                const who = s.user(p.userId).name.split(' ')[0];
+                return (
+                  <li key={p.id} className="pad" style={{ padding: '14px 16px', borderBottom: '1px solid var(--line-soft)' }}>
+                    <p className="label">{t(`pinKind_${p.kind}`)} · {langLabel(p.lang, locale)}</p>
+                    <p className="body" style={{ fontWeight: 600, marginTop: 2 }}>{p.text}</p>
+                    {p.note && <p className="small" style={{ marginTop: 2 }}>{p.note}</p>}
+                    {p.context && p.context !== p.text && <p className="small" style={{ marginTop: 6, padding: '4px 10px', borderLeft: '2px solid var(--line)', color: 'var(--ink-2)' }}>“{p.context}”</p>}
+                    <div className="row between" style={{ marginTop: 4 }}>
+                      <span className="meta num ellipsis" style={{ minWidth: 0 }}>{t('pinnedWith', { name: who })} · {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(p.at)}</span>
+                      <span className="row" style={{ gap: 0, flex: 'none' }}>
+                        <button className="icon-btn" aria-label={t(p.kind === 'culture' ? 'searchWikipedia' : 'searchWiktionary')} onClick={() => openExternal(p.kind === 'culture' ? wikipediaUrl(p.text, s.settings.uiLang) : wiktionaryUrl(p.text, s.settings.uiLang))}><Icon name="search" size={18} /></button>
+                        <button className="icon-btn" aria-label={t('listen')} onClick={() => speak(p.text, p.lang)}><Icon name="speaker" size={18} /></button>
+                        <Link to={`/chat/${p.convId}`} className="btn-tool" style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}>{t('seeInChat')}</Link>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        )}
+        {tab === 'cards' && cards.length === 0 && <Empty title={t('noCards')} body={t('noCardsBody')} />}
+        {tab === 'cards' && <ul>
           {cards.map((c) => (
             <li key={c.id} className="list-row" style={{ alignItems: 'flex-start' }}>
               <div className="grow">
@@ -239,7 +277,7 @@ export function Notebook() {
               <button className="icon-btn" aria-label={t('delete')} onClick={() => setConfirm(c.id)}><Icon name="trash" size={20} /></button>
             </li>
           ))}
-        </ul>
+        </ul>}
       </div>
       <Sheet open={!!confirm} onClose={() => setConfirm(null)} title={t('deleteCardTitle')}>
         <p className="small">{t('deleteCardBody')}</p>

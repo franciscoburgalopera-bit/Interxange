@@ -155,7 +155,11 @@ function useStoreValue(userId: string | null) {
     let alive = true;
     fetchProfile(userId, load(userId).me).then((res) => {
       if (!alive) return;
-      if (res) { setState((s) => ({ ...s, me: res.me })); setOnboarded(res.onboarded); }
+      if (res) {
+        // Keep the practised language valid for this profile (it may still hold a default from before the profile loaded).
+        setState((s) => ({ ...s, me: res.me, activeLang: res.me.learning.some((l) => l.lang === s.activeLang) ? s.activeLang : res.me.learning[0]?.lang ?? s.activeLang }));
+        setOnboarded(res.onboarded);
+      }
       else setOnboarded(false);
     });
     return () => { alive = false; };
