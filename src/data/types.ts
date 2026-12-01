@@ -65,10 +65,27 @@ export interface Message {
   at: number;
 }
 
+export type PinKind = 'expression' | 'culture' | 'word';
+
+/** Something worth keeping from a conversation, fixed to the exact message where it came up. */
+export interface Pin {
+  id: string;
+  messageId: string;
+  kind: PinKind;
+  text: string;      // the expression, word or idea itself
+  context: string;   // the full sentence where it appeared
+  note?: string;     // meaning or explanation, optional
+  lang: Lang;
+  by: string;        // 'me' or the partner's id: who pinned it
+  voice?: boolean;   // came from a voice note (its audio stays with the message)
+  at: number;
+}
+
 export interface Conversation {
   id: string;
   userId: string;
   messages: Message[];
+  pins?: Pin[];
   unread: number;
   status: 'active' | 'request';
   scheduledCall?: { at: number; minutes: number; firstLang: Lang };

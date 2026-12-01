@@ -2,12 +2,12 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { tIn, useLocale, useT } from '../i18n';
-import { Avatar, ExchangeMeter, Sheet } from '../components/ui';
+import { Avatar, Empty, ExchangeMeter, Sheet, Switch } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { ReportSheet } from '../components/sheets';
 import { clock, dayLabel, diffWords, guessLang, langLabel, langName, maskContacts, speak } from '../lib';
 import { balance, isSeen, Receipt } from './Messages';
-import type { Lang, Message, User } from '../data/types';
+import type { Lang, Message, Pin, PinKind, User } from '../data/types';
 
 export default function Chat() {
   const { id } = useParams();
@@ -25,6 +25,8 @@ export default function Chat() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [correcting, setCorrecting] = useState<Message | null>(null);
   const [explain, setExplain] = useState<Message | null>(null);
+  const [pinning, setPinning] = useState<Message | null>(null);
+  const [pinsOpen, setPinsOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   // Messages already in the chat when it opens stay still; only new ones animate in.
   const initialIds = useRef<Set<string> | null>(null);
@@ -43,7 +45,8 @@ export default function Chat() {
     );
   }
   const user = s.user(conv.userId);
-  const target: Lang = user.native.includes(s.activeLang) ? s.activeLang : user.native[0];
+  // The partner's profile may still be loading (or the account was deleted): fall back to the language I practise.
+  const target: Lang = user.native.includes(s.activeLang) ? s.activeLang : user.native[0] ?? s.activeLang;
   const share = balance(conv, target);
   const isNew = conv.messages.length < 12;
   // "Seen" label goes under my latest message only, like iMessage.
@@ -70,7 +73,7 @@ export default function Chat() {
           <span className="grow">
             <span className="ellipsis" style={{ display: 'block', fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{user.name}</span>
             <span className="meta num ellipsis" style={{ display: 'block' }}>
-              {s.typing[conv.id] ? <span className="accent">{t('typing')}</span> : <>{t('nativeLang', { lang: langName(user.native[0], locale) })}{user.utcOffset !== undefined && <> · {t('localTime', { time: localClock(user.utcOffset, locale) })}</>}</>}
+              {s.typing[conv.id] ? <span className="accent">{t('typing')}</span> : <>{t('nativeLang', { lang: langName(user.native[0] ?? target, locale) })}{user.utcOffset !== undefined && <> · {t('localTime', { time: localClock(user.utcOffset, locale) })}</>}</>}
             </span>
           </span>
         </Link>
@@ -89,6 +92,14 @@ export default function Chat() {
         </div>
         <div style={{ marginTop: 6 }}><ExchangeMeter a={share} aLabel={langName(target, locale)} bLabel={langName(other, locale)} fill /></div>
       </div>
+      {(conv.pins?.length ?? 0) > 0 && (
+        <button className="row gap-8 press" onClick={() => setPinsOpen(true)} style={{ flex: 'none', padding: '10px 16px', borderBottom: '1px solid var(--line)', fontSize: 14, fontWeight: 500, textAlign: 'left' }}>
+          <Icon name="bookmark" size={16} color="var(--accent)" stroke={1.8} />
+          <span className="grow">{t('convNotebook')}</span>
+          <span className="meta num">{t('pinnedCount', { n: conv.pins!.length })}</span>
+          <Icon name="chevron" size={16} color="var(--ink-3)" />
+        </button>
+      )}
 
       <div className="scroll" style={{ padding: '16px 16px 20px' }}>
         <div className="stack" style={{ gap: 14 }}>
@@ -109,6 +120,8 @@ export default function Chat() {
               <Fragment key={m.id}>
                 {showDay && <p className="label" style={{ textAlign: 'center', marginTop: 4 }}>{isToday(m.at) ? t('today') : day}</p>}
                 <MessageView
+                  pinned={!!conv.pins?.some((p) => p.messageId === m.id)}
+                  onPin={() => { setOpen(null); setPinning(m); }}
                   enter={!initialIds.current?.has(m.id)}
                   m={m}
                   user={user}
@@ -160,11 +173,15 @@ export default function Chat() {
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label={t('moreOptions')}>
         <Link to={`/u/${user.id}`} className="row gap-12" style={{ padding: '14px 0', borderBottom: '1px solid var(--line)', fontSize: 16, color: 'var(--ink)' }}><Icon name="profile" size={20} /> {t('viewProfile')}</Link>
+        <button className="row gap-12" style={{ width: '100%', padding: '14px 0', borderBottom: '1px solid var(--line)', fontSize: 16 }} onClick={() => { setMenuOpen(false); setPinsOpen(true); }}><Icon name="bookmark" size={20} /> {t('convNotebook')}</button>
         <button className="row gap-12" style={{ width: '100%', padding: '14px 0', borderBottom: '1px solid var(--line)', fontSize: 16 }} onClick={() => { setMenuOpen(false); setScheduleOpen(true); }}><Icon name="calendar" size={20} /> {t('scheduleCall')}</button>
         <button className="row gap-12" style={{ width: '100%', padding: '14px 0', borderBottom: '1px solid var(--line)', fontSize: 16 }} onClick={() => { setMenuOpen(false); setReportOpen(true); }}><Icon name="flag" size={20} /> {t('report')}</button>
         <button className="row gap-12" style={{ width: '100%', padding: '14px 0', fontSize: 16, color: 'var(--error)' }} onClick={() => { s.block(user.id); s.showToast(t('blockedName', { name: user.name.split(' ')[0] })); navigate('/messages'); }}><Icon name="block" size={20} /> {t('block')}</button>
       </Sheet>
       <ReportSheet user={user} open={reportOpen} onClose={() => setReportOpen(false)} onDone={() => navigate('/messages')} />
+
+      {pinning && <PinSheet message={pinning} convId={conv.id} user={user} target={target} onClose={() => setPinning(null)} />}
+      <ConvNotebook open={pinsOpen} onClose={() => setPinsOpen(false)} pins={conv.pins ?? []} convId={conv.id} user={user} messages={conv.messages} />
 
       {correcting && <CorrectionSheet message={correcting} convId={conv.id} onClose={() => setCorrecting(null)} />}
       <Sheet open={!!explain} onClose={() => setExplain(null)} title={t('whyThisChange')}>
@@ -212,7 +229,7 @@ export function CorrectionDiff({ original, corrected }: { original: string; corr
   );
 }
 
-function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, enter = false, seen = false, seenLabel = false }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void; enter?: boolean; seen?: boolean; seenLabel?: boolean }) {
+function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, onPin, pinned = false, enter = false, seen = false, seenLabel = false }: { m: Message; user: User; target: Lang; open: boolean; onToggle: () => void; onCorrect: () => void; onExplain: () => void; onPin: () => void; pinned?: boolean; enter?: boolean; seen?: boolean; seenLabel?: boolean }) {
   const t = useT();
   const anim = enter ? (m.from === 'me' ? ' msg-enter out' : ' msg-enter') : '';
   const locale = useLocale();
@@ -263,7 +280,7 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, en
   const textLang = m.lang ?? target;
   const translation = m.translation;
   return (
-    <div className={(mine ? 'msg-out' : 'msg-in') + anim}>
+    <div id={`msg-${m.id}`} className={(mine ? 'msg-out' : 'msg-in') + anim}>
       {m.kind === 'voice' ? (
         <VoiceBubble m={m} mine={mine} footer={mine ? <span className="row gap-4 meta num" style={{ fontSize: 12 }}>{clock(m.at, locale)}<Receipt seen={seen} label={seen ? t('seen') : t('sent')} />{seenLabel && <span style={{ color: seen ? 'var(--accent)' : undefined, fontWeight: 500 }}>{seen ? t('seen') : t('sent')}</span>}</span> : null} />
       ) : (
@@ -283,6 +300,9 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, en
             <button className="btn-tool" onClick={() => { if (!speak(m.text ?? '', textLang)) s.showToast(t('noSpeech')); }}>
               <span className="row gap-4"><Icon name="speaker" size={14} />{t('listen')}</span>
             </button>
+            <button className="btn-tool" aria-pressed={pinned} onClick={onPin}>
+              <span className="row gap-4"><Icon name="bookmark" size={14} stroke={1.8} />{pinned ? t('pinnedShort') : t('pin')}</span>
+            </button>
             {!mine && <button className="btn-tool" style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={onCorrect}>{t('correct')}</button>}
             {!mine && (
               <button className="btn-tool" onClick={() => {
@@ -297,11 +317,17 @@ function MessageView({ m, user, target, open, onToggle, onCorrect, onExplain, en
       {m.kind === 'voice' && !mine && open && translation && (
         <p className="small tools-in" style={{ padding: '8px 12px', border: '1px solid var(--line)', borderRadius: 8 }}><span className="label" style={{ display: 'block' }}>{t('translation')}</span>{translation}</p>
       )}
-      {m.kind === 'voice' && !mine && (
-        <button className="btn-tool" onClick={onToggle} style={{ paddingLeft: 2 }}>{open ? t('hideTranslation') : t('translate')}</button>
+      {m.kind === 'voice' && (
+        <span className="row" style={{ gap: 2 }}>
+          {!mine && <button className="btn-tool" onClick={onToggle} style={{ paddingLeft: 2 }}>{open ? t('hideTranslation') : t('translate')}</button>}
+          <button className="btn-tool" aria-pressed={pinned} onClick={onPin}>
+            <span className="row gap-4"><Icon name="bookmark" size={14} stroke={1.8} />{pinned ? t('pinnedShort') : t('pin')}</span>
+          </button>
+        </span>
       )}
       {m.kind === 'text' && (
         <span className="row gap-4 meta num" style={{ fontSize: 12, padding: '0 2px' }}>
+          {pinned && <Icon name="bookmark" size={12} stroke={2} color="var(--accent)" aria-label={t('pinnedShort')} />}
           {clock(m.at, locale)}
           {mine && <Receipt seen={seen} label={seen ? t('seen') : t('sent')} />}
           {mine && seenLabel && <span style={{ color: seen ? 'var(--accent)' : undefined, fontWeight: 500 }}>{seen ? t('seen') : t('sent')}</span>}
@@ -562,6 +588,131 @@ function ScheduleSheet({ open, onClose, convId, user, target }: { open: boolean;
         ))}
       </div>
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => { s.scheduleCall(convId, pick, first); s.showToast(t('callScheduled')); onClose(); }}>{t('proposeTime')}</button>
+    </Sheet>
+  );
+}
+
+const PIN_KINDS: PinKind[] = ['expression', 'culture', 'word'];
+
+/** Sentence text of a message: what was written, or what was said in a voice note. */
+const sentenceOf = (m: Message) => (m.kind === 'voice' ? m.voice?.transcript || '' : m.text ?? '');
+
+function PinSheet({ message, convId, user, target, onClose }: { message: Message; convId: string; user: User; target: Lang; onClose: () => void }) {
+  const t = useT();
+  const s = useStore();
+  const context = sentenceOf(message);
+  const short = context.length > 0 && context.length <= 60;
+  const [text, setText] = useState(short ? context : '');
+  const [kind, setKind] = useState<PinKind>('expression');
+  const [note, setNote] = useState(message.translation ?? '');
+  const [review, setReview] = useState(true);
+  const who = message.from === 'me' ? t('you') : user.name.split(' ')[0];
+  const canSave = text.trim().length > 0 || message.kind === 'voice';
+
+  const save = () => {
+    s.pinMessage(convId, {
+      messageId: message.id,
+      kind,
+      text: text.trim() || context || t('voiceNote'),
+      context,
+      note: note.trim() || undefined,
+      lang: message.lang ?? target,
+      voice: message.kind === 'voice' || undefined,
+    }, review);
+    s.showToast(t('pinSaved'));
+    onClose();
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={t('pinTitle')}>
+      <p className="label" style={{ marginBottom: 6 }}>{t('pinFrom', { name: who })}</p>
+      <blockquote className="small" style={{ margin: 0, padding: '10px 12px', borderLeft: '2px solid var(--accent-line)', background: 'var(--surface)', borderRadius: '0 8px 8px 0' }}>
+        {message.kind === 'voice' && <span className="row gap-4 meta" style={{ marginBottom: context ? 4 : 0 }}><Icon name="mic" size={12} />{t('voiceNoteSeconds', { n: message.voice?.seconds ?? 0 })}</span>}
+        {context && <span style={{ color: 'var(--ink)' }}>{context}</span>}
+      </blockquote>
+
+      <div className="row gap-8" role="group" aria-label={t('pinKind')} style={{ marginTop: 16, flexWrap: 'wrap' }}>
+        {PIN_KINDS.map((k) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{t(`pinKind_${k}`)}</button>)}
+      </div>
+
+      <label htmlFor="pin-text" className="field-label" style={{ marginTop: 16 }}>{t('pinWhat')}</label>
+      <input id="pin-text" className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('pinWhatHint')} autoFocus={!short} />
+
+      <label htmlFor="pin-note" className="field-label" style={{ marginTop: 12 }}>{t('pinNote')}</label>
+      <input id="pin-note" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('pinNoteHint')} />
+
+      <div style={{ marginTop: 8 }}><Switch checked={review} onChange={setReview} label={t('pinAlsoReview')} hint={t('pinAlsoReviewHint')} /></div>
+
+      <button className="btn btn-primary btn-block" style={{ marginTop: 12 }} disabled={!canSave} onClick={save}>{t('pin')}</button>
+    </Sheet>
+  );
+}
+
+function Highlight({ text, part }: { text: string; part: string }) {
+  const i = part ? text.toLowerCase().indexOf(part.toLowerCase()) : -1;
+  if (i < 0 || part === text) return <>{text}</>;
+  return <>{text.slice(0, i)}<mark style={{ background: 'var(--accent-tint)', color: 'var(--ink)', borderRadius: 3 }}>{text.slice(i, i + part.length)}</mark>{text.slice(i + part.length)}</>;
+}
+
+function ConvNotebook({ open, onClose, pins, convId, user, messages }: { open: boolean; onClose: () => void; pins: Pin[]; convId: string; user: User; messages: Message[] }) {
+  const t = useT();
+  const locale = useLocale();
+  const s = useStore();
+  const [filter, setFilter] = useState<PinKind | 'all'>('all');
+  const list = pins.filter((p) => filter === 'all' || p.kind === filter);
+  const first = user.name.split(' ')[0];
+
+  const goTo = (p: Pin) => {
+    onClose();
+    window.setTimeout(() => {
+      const el = document.getElementById(`msg-${p.messageId}`);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.add('flash');
+      window.setTimeout(() => el.classList.remove('flash'), 1600);
+    }, 220);
+  };
+  const listen = (p: Pin) => {
+    const url = p.voice ? s.audioFor(p.messageId) : undefined;
+    if (url) { new Audio(url).play().catch(() => undefined); return; }
+    if (!speak(p.text, p.lang)) s.showToast(t('noSpeech'));
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t('convNotebook')}>
+      <p className="small" style={{ marginTop: -4 }}>{t('convNotebookIntro', { name: first })}</p>
+      {pins.length > 0 && (
+        <div className="row gap-8" role="group" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+          <button className="chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('all')}</button>
+          {PIN_KINDS.map((k) => <button key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(`pinKindPlural_${k}`)}</button>)}
+        </div>
+      )}
+      {pins.length === 0 ? (
+        <Empty title={t('noPinsTitle')} body={t('noPinsBody')} />
+      ) : (
+        <ul style={{ marginTop: 8 }}>
+          {list.map((p) => (
+            <li key={p.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)' }}>
+              <p className="label">{t(`pinKind_${p.kind}`)}</p>
+              <p className="body" style={{ fontWeight: 600, marginTop: 2 }}>{p.text}</p>
+              {p.note && <p className="small" style={{ marginTop: 2 }}>{p.note}</p>}
+              {p.context && p.context !== p.text && (
+                <p className="small" style={{ marginTop: 8, padding: '6px 10px', borderLeft: '2px solid var(--line)', color: 'var(--ink-2)' }}>
+                  “<Highlight text={p.context} part={p.text} />”
+                </p>
+              )}
+              <div className="row between" style={{ marginTop: 6 }}>
+                <span className="meta num ellipsis" style={{ minWidth: 0 }}>{t(p.by === 'me' ? 'pinnedByYou' : 'pinnedByName', { name: first })} · {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(p.at)}</span>
+                <span className="row" style={{ gap: 0, flex: 'none' }}>
+                  <button className="icon-btn" aria-label={t('listen')} onClick={() => listen(p)}><Icon name={p.voice ? 'play' : 'speaker'} size={18} /></button>
+                  {messages.some((m) => m.id === p.messageId) && <button className="btn-tool" style={{ whiteSpace: 'nowrap' }} onClick={() => goTo(p)}>{t('seeInChat')}</button>}
+                  <button className="icon-btn" aria-label={t('unpin')} onClick={() => { s.unpin(convId, p.id); s.showToast(t('unpinned')); }}><Icon name="trash" size={18} /></button>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </Sheet>
   );
 }
