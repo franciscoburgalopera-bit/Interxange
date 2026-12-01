@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AUTO_REPLIES, EVENTS, ME, ROOMS, SEED_CARDS, SEED_CONVERSATIONS, SEED_QUESTIONS, TIME, USERS, VISITORS } from './data/seed';
-import type { Card, Conversation, Lang, Level, Message, Question, UiLang, User } from './data/types';
+import type { Card, Conversation, Lang, Level, Message, Pin, Question, UiLang, User } from './data/types';
 import { haptic } from './lib';
 import { useAuth } from './auth';
 import { blankMe, fetchProfile, saveProfile } from './lib/profile';
@@ -329,6 +329,15 @@ function useStoreValue(userId: string | null) {
         }),
       }));
     },
+    /** Fix something from the conversation in the shared notebook; optionally add it to review too. */
+    pinMessage: (convId: string, pin: Omit<Pin, 'id' | 'at' | 'by'>, review: boolean) => {
+      haptic();
+      const full: Pin = { ...pin, id: uid(), by: 'me', at: Date.now() };
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, pins: [full, ...(c.pins ?? [])] } : c)) }));
+      if (review) actions.saveCard({ lang: pin.lang, front: pin.text, back: pin.note || pin.context, note: pin.note ? pin.context : '', source: 'manual' });
+    },
+    unpin: (convId: string, pinId: string) =>
+      update((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === convId ? { ...c, pins: (c.pins ?? []).filter((p) => p.id !== pinId) } : c)) })),
     deleteCard: (id: string) => update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) })),
     vote: (answerId: string) => {
       haptic();

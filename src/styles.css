@@ -306,3 +306,8 @@ ins.fix { text-decoration: none; color: var(--success); font-weight: 600; }
 .quiz-stat > span { display: block; color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 4px 8px; text-transform: uppercase; letter-spacing: 0.04em; }
 .quiz-stat > strong { display: block; font-size: 22px; padding: 8px; }
 @media (prefers-reduced-motion: reduce) { .quiz-in, .quiz-option.right, .quiz-option.wrong, .quiz-answer.wrong, .confetti, .quiz-trophy, .quiz-word.in, .quiz-streak { animation: none !important; } .confetti { display: none; } }
+
+/* A message briefly lights up when opened from the conversation notebook. */
+.flash .bubble-in, .flash .bubble-out { animation: flashMsg 1.6s ease-out; }
+@keyframes flashMsg { 0%, 30% { box-shadow: 0 0 0 3px var(--accent-line); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash .bubble-in, .flash .bubble-out { animation: none; outline: 2px solid var(--accent-line); } }
